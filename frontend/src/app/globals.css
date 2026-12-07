@@ -1,0 +1,386 @@
+@import "tailwindcss";
+
+@import "@fontsource/vazirmatn/400.css";
+@import "@fontsource/vazirmatn/500.css";
+@import "@fontsource/vazirmatn/600.css";
+@import "@fontsource/vazirmatn/700.css";
+
+:root {
+  --background: #F1F5F9;
+  --foreground: #0B1F3B;
+  --primary: #0B1F3B;
+  --accent: #14C78B;
+  --border: #DCE4EE;
+  --muted: #F8FAFC;
+  --card: #FFFFFF;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: "Vazirmatn", Arial, sans-serif;
+}
+
+/* Brand colours as Tailwind colours (bg-navy, text-line, border-edge ...).
+   Dark mode swaps these values for the app pages (see "Dark mode" below). */
+@theme {
+  --color-navy: #0B1F3B;
+  --color-navy-2: #17365D;
+  --color-line: #E7ECF2;
+  --color-edge: #DCE4EE;
+  --color-soft: #EAF0F7;
+  --color-mist: #F8FAFC;
+  --color-canvas: #F1F5F9;
+  --color-haze: #FAFBFD;
+  --color-mint: #14C78B;
+  --color-mint-2: #10A877;
+  --color-mint-dark: #087F5B;
+  --color-ink: #52647C;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+html[lang="fa"] body,
+[lang="fa"] {
+  font-family: "Vazirmatn", sans-serif;
+}
+
+html[lang="en"] body,
+[lang="en"] {
+  font-family: Arial, sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.form-select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--card);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(11, 31, 59, 0.08);
+}
+
+/* Shared dashboard surfaces */
+.dashboard-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(11, 31, 59, 0.04);
+}
+
+::selection {
+  background: rgba(20, 199, 139, 0.2);
+  color: var(--foreground);
+}
+/* ---------- Animations ----------
+   anim-rise / anim-pop / anim-fade: play once when the element appears.
+   anim-stagger: its children rise one after another.
+   lift: cards that rise a little on hover.
+   Everything is switched off for people who ask for less motion. */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+  60% { opacity: 1; transform: scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(var(--slide-from, 100%)); }
+  to { transform: none; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes shine {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes check {
+  0% { transform: scale(0) rotate(-45deg); }
+  70% { transform: scale(1.25) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-4deg); }
+}
+
+.anim-rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--delay, 0ms); }
+.anim-drop { animation: drop 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.anim-pop { animation: pop 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.anim-fade { animation: fade 0.25s ease-out backwards; }
+.anim-check { animation: check 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards 0.15s; }
+.anim-ring { animation: ring 1.2s ease-in-out 0.4s 2; transform-origin: top center; }
+.anim-float { animation: float 6s ease-in-out infinite; }
+
+.anim-slide-in { animation: slide-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+[dir="rtl"] .anim-slide-in { --slide-from: 100%; }
+[dir="ltr"] .anim-slide-in { --slide-from: -100%; }
+
+/* On phones the session sheet slides up from the bottom */
+.anim-sheet { animation: sheet 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@media (min-width: 640px) {
+  .anim-sheet { animation-name: pop; }
+}
+
+.anim-stagger > * { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: 360ms; }
+.anim-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.anim-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.anim-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.anim-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.anim-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.anim-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.anim-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.anim-stagger > *:nth-child(8) { animation-delay: 280ms; }
+.anim-stagger > *:nth-child(9) { animation-delay: 320ms; }
+
+/* A light sweeping across, e.g. on the "best value" badge */
+.anim-shine {
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: shine 2.8s linear infinite;
+}
+
+.lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -12px rgba(11, 31, 59, 0.22);
+}
+.lift:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+/* Soft coloured shapes that drift slowly behind a section */
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(24px, -18px) scale(1.08); }
+  66% { transform: translate(-18px, 14px) scale(0.95); }
+}
+.anim-blob { animation: blob 14s ease-in-out infinite; }
+
+/* An arrow that nudges forward while its link is hovered */
+@keyframes nudge {
+  0%, 100% { translate: 0 0; }
+  50% { translate: -4px -4px; }
+}
+[dir="ltr"] .group:hover .anim-nudge-hover { animation-name: nudge-ltr; }
+@keyframes nudge-ltr {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 4px -4px; }
+}
+.group:hover .anim-nudge-hover { animation: nudge 0.8s ease-in-out infinite; }
+
+/* A gentle glow that invites a tap (the main "class is over" button) */
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(20 199 139 / 0.55); }
+  60% { box-shadow: 0 0 0 10px rgb(20 199 139 / 0); }
+}
+.anim-glow { animation: glow 2.2s ease-out infinite; }
+
+/* Grey placeholders with a light sweeping over them while data loads */
+@keyframes skeleton {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.anim-skeleton {
+  background: linear-gradient(100deg, var(--color-slate-100) 30%, var(--color-slate-50) 50%, var(--color-slate-100) 70%);
+  background-size: 200% 100%;
+  animation: skeleton 1.4s linear infinite;
+}
+
+/* Little dots that burst out of the "saved" tick */
+@keyframes burst {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+}
+.anim-burst { animation: burst 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards 0.2s; opacity: 0; }
+
+/* Every button gives a little "press" when tapped (in the base layer, so a
+   button's own transition classes still win) */
+@layer base {
+  button:not(:disabled):active,
+  a[class*="rounded-xl"]:active {
+    scale: 0.97;
+  }
+  button,
+  a[class*="rounded-xl"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale;
+    transition-duration: 150ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="anim-"],
+  .anim-stagger > * {
+    animation: none !important;
+  }
+  .lift:hover,
+  .lift:active {
+    transform: none;
+  }
+  button:not(:disabled):active,
+  a[class*="rounded-xl"]:active {
+    scale: none;
+  }
+  .group:hover .anim-nudge-hover {
+    animation: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Chart bars grow up from the bottom */
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow { animation: none; }
+}
+
+/* A search result glows for a moment when the page scrolls to it */
+@keyframes flash {
+  0%, 60% { box-shadow: 0 0 0 3px #14C78B; background-color: rgb(20 199 139 / 0.08); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.flash { animation: flash 2s ease-out; }
+
+/* ---------- Dark mode (app pages only) ----------
+   html.dark is set from the teacher's choice in Settings (light / dark / auto).
+   Only the logged-in app (.app-shell) changes; the website stays as it is.
+   It works by swapping the colour values, so the components need no changes.
+   To remove dark mode: delete this block and the theme script in [locale]/layout.tsx. */
+html.dark .app-shell {
+  color-scheme: dark;
+  --background: #0A1322;
+  --foreground: #E6EDF7;
+  --primary: #E6EDF7;
+  --border: #2A3B58;
+  --muted: #15223A;
+  --card: #111C2E;
+
+  --color-white: #111C2E;
+  --color-black: #F8FAFC;
+  --color-navy: #E6EDF7;
+  --color-navy-2: #C9D6E8;
+  --color-line: #22324D;
+  --color-edge: #2A3B58;
+  --color-soft: #1C2C47;
+  --color-mist: #15223A;
+  --color-canvas: #0A1322;
+  --color-haze: #14203A;
+  --color-ink: #9FB0C8;
+  --color-mint-dark: #3EE0A8;
+
+  --color-slate-50: #131F33;
+  --color-slate-100: #1A2840;
+  --color-slate-200: #263652;
+  --color-slate-300: #3A4B68;
+  --color-slate-400: #7487A3;
+  --color-slate-500: #94A3B8;
+  --color-slate-600: #B4C0D0;
+  --color-slate-700: #CBD5E1;
+  --color-slate-800: #E2E8F0;
+  --color-slate-900: #F1F5F9;
+
+  --color-amber-50: #2A2112;
+  --color-amber-100: #3A2D14;
+  --color-amber-200: #5C4415;
+  --color-amber-300: #7A5A1A;
+  --color-amber-600: #F5B544;
+  --color-amber-700: #F7C25E;
+  --color-amber-800: #F9CF7A;
+  --color-amber-900: #FBDC98;
+  --color-amber-950: #FDE9B8;
+
+  --color-emerald-50: #0F2A22;
+  --color-emerald-200: #1D4D3E;
+  --color-emerald-700: #4ADE9F;
+  --color-emerald-800: #6EE7B7;
+
+  --color-red-50: #2E1418;
+  --color-red-200: #5B2128;
+  --color-red-500: #F87171;
+  --color-red-700: #FCA5A5;
+
+  --color-blue-50: #14223D;
+  --color-blue-700: #93C5FD;
+}
+
+/* Parts that are dark on purpose (sidebar, "next class" card, toast) keep
+   their own colours in dark mode. */
+html.dark .app-shell .keep-colors {
+  --color-white: #FFFFFF;
+  --color-navy: #0B1F3B;
+  --color-navy-2: #17365D;
+}

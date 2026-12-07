@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and server data: never in git
+.env
+.env.*
+!.env.example
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+*.pem
+
+# Private notes and third-party docs (this repository is public)
+DEMO-ACCOUNT.md
+docs/farazsms-api.txt
+
+# Archives and local tools
+*.rar
+*.zip
+.claude/
+.vscode/
+.DS_Store
+npm-debug.log*

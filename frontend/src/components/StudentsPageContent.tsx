@@ -1,0 +1,595 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import {
+    LANGUAGES,
+    LEVELS,
+    addStudent,
+    deleteStudent,
+    setStudentStatus,
+    updateStudent,
+    type Student,
+} from "@/lib/storage";
+import { useDigits } from "@/lib/digits";
+import { useAppData } from "@/lib/useAppData";
+import {
+    Search,
+    Plus,
+    SlidersHorizontal,
+    UserRound,
+    Phone,
+    Mail,
+    X,
+    Pencil,
+    Power,
+    Trash2,
+} from "lucide-react";
+
+export default function StudentsPageContent() {
+    const t = useTranslations("Students");
+    const locale = useLocale();
+    const digits = useDigits();
+    const num = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
+
+    // Read straight from storage, so this page never saves a stale copy
+    // over changes made on another page or in another tab.
+    const { students, classes } = useAppData();
+    const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
+    const [search, setSearch] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
+    const [languageFilter, setLanguageFilter] = useState("all");
+    const [levelFilter, setLevelFilter] = useState("all");
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const [newStudent, setNewStudent] = useState({
+        name: "",
+        phone: "",
+        email: "",
+        language: "English",
+        level: "A1",
+    });
+
+    const filteredStudents = useMemo(() => {
+        const query = search.trim().toLowerCase();
+
+        return students.filter((student) => {
+            const matchesSearch =
+                !query ||
+                student.name.toLowerCase().includes(query) ||
+                student.phone.replace(/\s/g, "").includes(query.replace(/\s/g, "")) ||
+                student.email.toLowerCase().includes(query);
+
+            const matchesLanguage =
+                languageFilter === "all" ||
+                student.language === languageFilter;
+
+            const matchesLevel =
+                levelFilter === "all" || student.level === levelFilter;
+
+            return matchesSearch && matchesLanguage && matchesLevel;
+        });
+    }, [students, search, languageFilter, levelFilter]);
+
+
+    function openEditStudent(student: Student) {
+        setEditingStudentId(student.id);
+
+        setNewStudent({
+            name: student.name,
+            phone: student.phone,
+            email: student.email,
+            language: student.language,
+            level: student.level,
+        });
+
+        setIsModalOpen(true);
+    }
+
+    function closeStudentModal() {
+        setIsModalOpen(false);
+        setEditingStudentId(null);
+
+        setNewStudent({
+            name: "",
+            phone: "",
+            email: "",
+            language: "English",
+            level: "A1",
+        });
+    }
+
+    async function handleSaveStudent(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+
+        const details = {
+            ...newStudent,
+            name: newStudent.name.trim(),
+            phone: newStudent.phone.trim(),
+            email: newStudent.email.trim(),
+        };
+
+        if (!details.name || isSaving) return;
+
+        // Classes link to students by id, so a rename needs no extra work.
+        setIsSaving(true);
+        const saved =
+            editingStudentId !== null
+                ? await updateStudent(editingStudentId, details)
+                : await addStudent(details);
+        setIsSaving(false);
+
+        // On failure the form stays open (the error is shown at the top)
+        if (saved) closeStudentModal();
+    }
+
+    const classCount = (studentId: number) =>
+        classes.filter((item) => item.studentIds.includes(studentId)).length;
+
+    function toggleStudentStatus(student: Student) {
+        if (student.status === "active") {
+            // Deactivating takes them out of their classes, so ask first if they are in any.
+            if (classCount(student.id) > 0 && !window.confirm(t("confirmDeactivate", { name: student.name }))) {
+                return;
+            }
+            void setStudentStatus(student.id, "inactive");
+        } else {
+            void setStudentStatus(student.id, "active");
+        }
+    }
+
+    function handleDeleteStudent(student: Student) {
+        if (window.confirm(t("confirmDelete", { name: student.name }))) {
+            void deleteStudent(student.id);
+        }
+    }
+    function renderActions(student: Student) {
+        return (
+        <div className="flex items-center justify-end gap-1">
+            <button
+                type="button"
+                onClick={() => openEditStudent(student)}
+                aria-label={t("editStudent")}
+                title={t("editStudent")}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-navy"
+            >
+                <Pencil size={17} />
+            </button>
+
+            <button
+                type="button"
+                onClick={() => toggleStudentStatus(student)}
+                aria-label={
+                    student.status === "active"
+                        ? t("deactivateStudent")
+                        : t("activateStudent")
+                }
+                title={
+                    student.status === "active"
+                        ? t("deactivateStudent")
+                        : t("activateStudent")
+                }
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+            >
+                <Power
+                    size={17}
+                    className={
+                        student.status === "active"
+                            ? "text-emerald-600"
+                            : "text-slate-400"
+                    }
+                />
+            </button>
+
+            <button
+                type="button"
+                onClick={() => handleDeleteStudent(student)}
+                aria-label={t("deleteStudent")}
+                title={t("deleteStudent")}
+                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+            >
+                <Trash2 size={17} />
+            </button>
+        </div>
+        );
+    }
+
+    return (
+        <div className="space-y-7">
+            {/* Page Header */}
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                    <h1 className="text-2xl font-bold text-navy">
+                        {t("title")}
+                    </h1>
+                    <p className="mt-2 text-sm text-slate-500">
+                        {t("subtitle")}
+                    </p>
+                </div>
+
+                <button
+                    onClick={() => {
+                        closeStudentModal();
+                        setIsModalOpen(true);
+                    }}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2"
+                >
+                    <Plus size={18} />
+                    {t("addStudent")}
+                </button>
+            </div>
+
+            {/* Summary */}
+            <div className="flex flex-wrap gap-2">
+                <SummaryCard
+                    title={t("totalStudents")}
+                    value={num(students.length)}
+                    icon={<UserRound size={14} />}
+                />
+                <SummaryCard
+                    title={t("activeStudents")}
+                    value={num(students.filter((s) => s.status === "active").length)}
+                    icon={<UserRound size={14} />}
+                />
+                <SummaryCard
+                    title={t("inactiveStudents")}
+                    value={num(students.filter((s) => s.status === "inactive").length)}
+                    icon={<UserRound size={14} />}
+                />
+            </div>
+
+            {/* Filters */}
+            <div className="rounded-2xl border border-line bg-white p-4">
+                <div className="flex flex-col gap-3 lg:flex-row">
+                    <div className="relative flex-1">
+                        <Search
+                            size={18}
+                            className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t("searchPlaceholder")}
+                            className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none transition focus:border-navy"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row">
+                        <div className="flex items-center gap-2 rounded-xl border border-line px-3">
+                            <SlidersHorizontal size={16} className="text-slate-400" />
+                            <select
+                                value={languageFilter}
+                                onChange={(e) => setLanguageFilter(e.target.value)}
+                                className="min-w-0 flex-1 bg-transparent py-3 text-sm text-navy outline-none sm:min-w-28"
+                            >
+                                <option value="all">{t("allLanguages")}</option>
+                                {LANGUAGES.map((language) => (
+                                    <option key={language} value={language}>{language}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <select
+                            value={levelFilter}
+                            onChange={(e) => setLevelFilter(e.target.value)}
+                            className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-navy outline-none"
+                        >
+                            <option value="all">{t("allLevels")}</option>
+                            {LEVELS.map((level) => (
+                                <option key={level} value={level}>
+                                    {level}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            {/* Students Table */}
+            <div className="overflow-hidden rounded-2xl border border-line bg-white">
+                <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                    <h2 className="font-bold text-navy">
+                        {t("studentList")}
+                    </h2>
+                    <span className="text-xs text-slate-400">
+                        {num(filteredStudents.length)} {t("studentsFound")}
+                    </span>
+                </div>
+
+                {filteredStudents.length === 0 ? (
+                    <div className="px-5 py-16 text-center">
+                        <UserRound className="mx-auto mb-3 text-slate-300" size={34} />
+                        <p className="font-semibold text-navy">
+                            {t("noStudents")}
+                        </p>
+                        <p className="mt-2 text-sm text-slate-400">
+                            {t("noStudentsDescription")}
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                    {/* Phones: one card per student */}
+                    <ul className="anim-stagger divide-y divide-line md:hidden">
+                        {filteredStudents.map((student) => (
+                            <li key={student.id} className="flex items-center gap-3 px-4 py-3.5">
+                                <Link href={`/students/${student.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                                    <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-bold text-navy">
+                                        {student.name.charAt(0)}
+                                        <span
+                                            className={`absolute bottom-0 end-0 h-3 w-3 rounded-full ring-2 ring-white ${student.status === "active" ? "bg-emerald-500" : "bg-slate-300"}`}
+                                        />
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate text-sm font-semibold text-navy">{student.name}</span>
+                                        <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                            {student.language} · {student.level}
+                                            {student.phone && (
+                                                <>
+                                                    {" · "}
+                                                    <span dir="ltr">{digits(student.phone)}</span>
+                                                </>
+                                            )}
+                                        </span>
+                                    </span>
+                                </Link>
+                                {renderActions(student)}
+                            </li>
+                        ))}
+                    </ul>
+
+                    <div className="hidden overflow-x-auto md:block">
+                        <table className="w-full min-w-[720px] text-start">
+                            <thead className="bg-mist text-xs text-slate-500">
+                                <tr>
+                                    <th className="px-5 py-4 text-start font-medium">
+                                        {t("student")}
+                                    </th>
+                                    <th className="px-5 py-4 text-start font-medium">
+                                        {t("phone")}
+                                    </th>
+                                    <th className="px-5 py-4 text-start font-medium">
+                                        {t("language")}
+                                    </th>
+                                    <th className="px-5 py-4 text-start font-medium">
+                                        {t("level")}
+                                    </th>
+                                    <th className="px-5 py-4 text-start font-medium">
+                                        {t("status")}
+                                    </th>
+                                    <th className="px-5 py-4 text-end font-medium">
+                                        {t("actions")}
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="anim-stagger divide-y divide-line">
+                                {filteredStudents.map((student) => (
+                                    <tr
+                                        key={student.id}
+                                        className="transition hover:bg-haze"
+                                    >
+                                        <td className="px-5 py-4">
+                                            <Link
+                                                href={`/students/${student.id}`}
+                                                className="flex items-center gap-3"
+                                            >
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-sm font-bold text-navy">
+                                                    {student.name.charAt(0)}
+                                                </div>
+                                                <span className="text-sm font-semibold text-navy hover:underline">
+                                                    {student.name}
+                                                </span>
+                                            </Link>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-2 text-sm text-slate-500">
+                                                <Phone size={14} />
+                                                <span dir="ltr">{digits(student.phone)}</span>
+                                            </div>
+                                            {student.email && (
+                                                <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
+                                                    <Mail size={12} />
+                                                    <span dir="ltr">{student.email}</span>
+                                                </div>
+                                            )}
+                                        </td>
+
+                                        <td className="px-5 py-4 text-sm text-slate-600">
+                                            {student.language}
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <span className="rounded-lg bg-canvas px-3 py-1.5 text-xs font-semibold text-navy">
+                                                {student.level}
+                                            </span>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <span
+                                                className={`rounded-full px-3 py-1.5 text-xs font-medium ${student.status === "active"
+                                                    ? "bg-emerald-50 text-emerald-700"
+                                                    : "bg-slate-100 text-slate-500"
+                                                    }`}
+                                            >
+                                                {student.status === "active"
+                                                    ? t("active")
+                                                    : t("inactive")}
+                                            </span>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            {renderActions(student)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    </>
+                )}
+            </div>
+
+            {/* Add Student Modal */}
+            {isModalOpen && (
+                <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4">
+                    <div className="anim-pop my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+                        <div className="mb-6 flex items-center justify-between">
+                            <div>
+                                <h2 className="text-lg font-bold text-navy">
+                                    {editingStudentId !== null
+                                        ? t("editStudent")
+                                        : t("addStudent")}
+                                </h2>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    {t("formSubtitle")}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-400">
+                                    <span className="text-red-500">*</span> {t("requiredLegend")}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={closeStudentModal}
+                                aria-label={t("close")}
+                                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSaveStudent} className="space-y-4">
+                            <div>
+                                <label className="mb-2 block text-sm font-medium text-navy">
+                                    {t("fullName")} <span className="text-red-500" aria-hidden>*</span>
+                                </label>
+                                <input
+                                    required
+                                    value={newStudent.name}
+                                    onChange={(e) =>
+                                        setNewStudent({ ...newStudent, name: e.target.value })
+                                    }
+                                    placeholder={t("namePlaceholder")}
+                                    className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-medium text-navy">
+                                    {t("phone")} <span className="text-red-500" aria-hidden>*</span>
+                                </label>
+                                <input
+                                    required
+                                    value={newStudent.phone}
+                                    onChange={(e) =>
+                                        setNewStudent({ ...newStudent, phone: e.target.value })
+                                    }
+                                    placeholder="+98 ..."
+                                    type="tel"
+                                    dir="ltr"
+                                    className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-medium text-navy">
+                                    {t("email")} <span className="text-xs font-normal text-slate-400">{t("optional")}</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    dir="ltr"
+                                    value={newStudent.email}
+                                    onChange={(e) =>
+                                        setNewStudent({ ...newStudent, email: e.target.value })
+                                    }
+                                    placeholder="name@example.com"
+                                    className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="mb-2 block text-sm font-medium text-navy">
+                                        {t("language")} <span className="text-red-500" aria-hidden>*</span>
+                                    </label>
+                                    <select
+                                        value={newStudent.language}
+                                        onChange={(e) =>
+                                            setNewStudent({
+                                                ...newStudent,
+                                                language: e.target.value,
+                                            })
+                                        }
+                                        className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-navy"
+                                    >
+                                        {LANGUAGES.map((language) => (
+                                            <option key={language} value={language}>{language}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="mb-2 block text-sm font-medium text-navy">
+                                        {t("level")} <span className="text-red-500" aria-hidden>*</span>
+                                    </label>
+                                    <select
+                                        value={newStudent.level}
+                                        onChange={(e) =>
+                                            setNewStudent({ ...newStudent, level: e.target.value })
+                                        }
+                                        className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-navy"
+                                    >
+                                        {LEVELS.map((level) => (
+                                            <option key={level} value={level}>
+                                                {level}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3 pt-3">
+                                <button
+                                    type="button"
+                                    onClick={closeStudentModal}
+                                    className="flex-1 rounded-xl border border-line px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                                >
+                                    {t("cancel")}
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSaving}
+                                    className="flex-1 rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white hover:bg-navy-2 disabled:opacity-40"
+                                >
+                                    {editingStudentId !== null
+                                        ? t("updateStudent")
+                                        : t("saveStudent")}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function SummaryCard({
+    title,
+    value,
+    icon,
+}: {
+    title: string;
+    value: string;
+    icon: React.ReactNode;
+}) {
+    return (
+        <div className="flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pe-3.5 ps-2 text-xs text-slate-600">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-soft text-navy">{icon}</span>
+            <span className="font-bold text-navy">{value}</span>
+            {title}
+        </div>
+    );
+}

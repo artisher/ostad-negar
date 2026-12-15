@@ -1,4 +1,7 @@
 import StudentProfile from "@/components/StudentProfile";
+import { titleOf } from "@/lib/metadata";
+
+export const generateMetadata = titleOf("student");
 
 export default async function StudentProfilePage({
     params,

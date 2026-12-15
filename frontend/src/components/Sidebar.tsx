@@ -26,6 +26,7 @@ import {
     CreditCard,
     ShieldCheck,
 } from "lucide-react";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 const navigationItems = [
     { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -229,6 +230,13 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}
                     <Settings size={19} />
                     {t("settings")}
                 </Link>
+
+                {/* Phones: the header has no room for it, so the language switch lives here */}
+                {onNavigate && (
+                    <div className="sm:hidden">
+                        <LanguageSwitcher className="w-full gap-3 py-3 font-normal text-white/65 hover:bg-white/10 hover:text-white" />
+                    </div>
+                )}
 
                 <LogoutButton label={t("logout")} busyLabel={t("loggingOut")} />
 

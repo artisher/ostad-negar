@@ -6,6 +6,8 @@ import { NotebookPen, Pencil, Pin, PinOff, Plus, Search, Trash2, X, UserRound, B
 import { useAppData } from "@/lib/useAppData";
 import { useHashTarget } from "@/lib/useHashTarget";
 import { addNote, deleteNote, updateNote, type Note } from "@/lib/storage";
+import { confirmDialog } from "./ConfirmDialog";
+import { AddFab, FilterToggle } from "./ListParts";
 
 const emptyForm = { title: "", body: "", studentId: "", classId: "" };
 
@@ -18,6 +20,8 @@ export default function NotesPageContent() {
     const [search, setSearch] = useState("");
     const [studentFilter, setStudentFilter] = useState("all");
     const [classFilter, setClassFilter] = useState("all");
+    // Phones: the filter menus stay folded until asked for
+    const [showFilters, setShowFilters] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [form, setForm] = useState(emptyForm);
@@ -90,8 +94,8 @@ export default function NotesPageContent() {
         void updateNote(note.id, { pinned: !note.pinned });
     }
 
-    function handleDelete(note: Note) {
-        if (window.confirm(t("confirmDelete"))) {
+    async function handleDelete(note: Note) {
+        if (await confirmDialog({ message: t("confirmDelete"), danger: true })) {
             void deleteNote(note.id);
         }
     }
@@ -100,27 +104,30 @@ export default function NotesPageContent() {
     const className = (id: number | null) => classes.find((item) => item.id === id)?.name;
 
     return (
-        <div className="space-y-7">
+        <div className="space-y-4 sm:space-y-7">
             {/* Header */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-navy">{t("title")}</h1>
-                    <p className="mt-2 text-sm text-slate-500">{t("subtitle")}</p>
+                    <p className="mt-2 hidden text-sm text-slate-500 sm:block">{t("subtitle")}</p>
                 </div>
                 <button
                     type="button"
                     onClick={openNew}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2"
+                    className="hidden items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2 sm:flex"
                 >
                     <Plus size={18} />
                     {t("addNote")}
                 </button>
             </div>
 
+            <AddFab label={t("addNote")} onClick={openNew} />
+
             {/* Filters */}
             {notes.length > 0 && (
-                <div className="rounded-2xl border border-line bg-white p-4">
+                <div className="rounded-2xl border border-line bg-white p-3 sm:p-4">
                     <div className="flex flex-col gap-3 lg:flex-row">
+                        <div className="flex flex-1 gap-2">
                         <div className="relative flex-1">
                             <Search size={18} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input
@@ -130,7 +137,13 @@ export default function NotesPageContent() {
                                 className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none focus:border-navy"
                             />
                         </div>
-                        <div className="flex flex-col gap-3 sm:flex-row">
+                        <FilterToggle
+                            open={showFilters}
+                            onToggle={() => setShowFilters((open) => !open)}
+                            active={studentFilter !== "all" || classFilter !== "all"}
+                        />
+                        </div>
+                        <div className={`${showFilters ? "anim-drop flex" : "hidden"} flex-col gap-3 sm:flex sm:flex-row`}>
                             <select
                                 value={studentFilter}
                                 onChange={(event) => setStudentFilter(event.target.value)}

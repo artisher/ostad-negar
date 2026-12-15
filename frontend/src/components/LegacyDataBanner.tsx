@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, HardDriveUpload } from "lucide-react";
 import { DATA_CHANGED_EVENT, forgetLegacyData, hasLegacyData, importLegacyData } from "@/lib/storage";
+import { confirmDialog } from "./ConfirmDialog";
 
 function subscribe(listener: () => void) {
     window.addEventListener(DATA_CHANGED_EVENT, listener);
@@ -38,8 +39,8 @@ export default function LegacyDataBanner() {
         if (ok) setIsDone(true);
     }
 
-    function dropData() {
-        if (window.confirm(t("legacyDismissConfirm"))) forgetLegacyData();
+    async function dropData() {
+        if (await confirmDialog({ message: t("legacyDismissConfirm"), danger: true })) forgetLegacyData();
     }
 
     return (

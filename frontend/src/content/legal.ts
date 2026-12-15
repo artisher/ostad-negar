@@ -26,7 +26,7 @@ export const TERMS: Record<Locale, LegalDocument> = {
                         "هر حساب برای یک نفر است.",
                         "نگه‌داشتن رمز عبور با خودت است؛ آن را به کسی نده. ما هیچ‌وقت رمز عبورت را از تو نمی‌پرسیم.",
                         "اگر فکر می‌کنی کس دیگری وارد حسابت شده، رمز عبورت را از «تنظیمات» عوض کن (با این کار از همهٔ دستگاه‌های دیگر خارج می‌شوی) و به ما خبر بده.",
-                        "اگر رمز عبورت را فراموش کردی، با پشتیبانی تماس بگیر. بعد از اینکه مطمئن شدیم حساب مال خودت است، یک رمز موقت برایت می‌سازیم که اولین بار ورود باید آن را عوض کنی.",
+                        "اگر رمز عبورت را فراموش کردی، از «بازیابی رمز عبور» در صفحهٔ ورود با کدی که پیامک می‌شود رمز تازه بگذار. اگر به شماره‌ات دسترسی نداری، با پشتیبانی تماس بگیر؛ بعد از اینکه مطمئن شدیم حساب مال خودت است، یک رمز موقت برایت می‌سازیم که اولین بار ورود باید آن را عوض کنی.",
                     ],
                 ],
             },
@@ -116,7 +116,7 @@ export const TERMS: Record<Locale, LegalDocument> = {
                         "Each account is for one person.",
                         "Keeping your password safe is up to you; don't share it. We will never ask you for your password.",
                         "If you think someone else has signed in to your account, change your password in Settings (this signs out every other device) and let us know.",
-                        "If you forget your password, contact support. Once we are sure the account is yours, we make you a temporary password that you must change the first time you sign in.",
+                        "If you forget your password, use \"Reset password\" on the login page to set a new one with a code sent by SMS. If you can't use your number, contact support; once we are sure the account is yours, we make you a temporary password that you must change the first time you sign in.",
                     ],
                 ],
             },
@@ -239,7 +239,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
                 title: "چطور از اطلاعاتت محافظت می‌کنیم",
                 body: [
                     [
-                        "اطلاعات روی سرور داخل ایران نگه‌داری می‌شود.",
+                        "اطلاعات روی سرور داخل ایران نگه‌داری می‌شود و هر شب از آن نسخهٔ پشتیبان گرفته می‌شود.",
                         "ارتباط تو با سایت رمزنگاری‌شده (HTTPS) است.",
                         "هر حساب فقط به اطلاعات خودش دسترسی دارد.",
                         "برای جلوگیری از حدس زدن رمز عبور، تعداد تلاش‌های ورود محدود است.",
@@ -312,7 +312,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
                 title: "How we protect your data",
                 body: [
                     [
-                        "Data is stored on a server in Iran.",
+                        "Data is stored on a server in Iran and backed up every night.",
                         "Your connection to the site is encrypted (HTTPS).",
                         "Each account can only reach its own data.",
                         "Sign-in attempts are limited to stop password guessing.",

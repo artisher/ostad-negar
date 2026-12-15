@@ -6,13 +6,14 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Reveal from "@/components/Reveal";
 import { SITE, localDigits } from "@/lib/site";
+import { alternatesOf } from "@/lib/metadata";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { locale } = await params;
     const t = await getTranslations({ locale, namespace: "Contact" });
-    return { title: t("title"), description: t("subtitle") };
+    return { title: t("title"), description: t("subtitle"), alternates: alternatesOf(locale, "/contact") };
 }
 
 export default async function ContactPage({ params }: Props) {

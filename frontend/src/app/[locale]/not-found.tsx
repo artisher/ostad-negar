@@ -1,21 +1,30 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { Compass } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { localDigits } from "@/lib/site";
 
 export default function NotFound() {
-    const isPersian = useLocale() === "fa";
+    const t = useTranslations("NotFound");
+    const locale = useLocale();
 
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-mist px-5 text-center text-navy">
-            <p className="text-6xl font-extrabold">404</p>
-            <p className="text-lg text-slate-600">
-                {isPersian ? "این صفحه پیدا نشد." : "This page could not be found."}
-            </p>
-            <Link
-                href="/dashboard"
-                className="rounded-xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-2"
-            >
-                {isPersian ? "بازگشت به داشبورد" : "Back to dashboard"}
-            </Link>
+        <main className="flex min-h-screen flex-col items-center justify-center bg-mist px-5 text-center text-navy">
+            <span className="anim-float mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-navy text-white shadow-lg">
+                <Compass size={38} />
+            </span>
+            <p className="text-6xl font-extrabold">{localDigits("404", locale)}</p>
+            <p className="mt-4 max-w-sm text-base leading-8 text-slate-600">{t("text")}</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <Link href="/" className="rounded-xl bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-2">
+                    {t("home")}
+                </Link>
+                <Link
+                    href="/dashboard"
+                    className="rounded-xl border border-line bg-white px-6 py-3 text-sm font-semibold text-navy hover:bg-soft"
+                >
+                    {t("dashboard")}
+                </Link>
+            </div>
         </main>
     );
 }

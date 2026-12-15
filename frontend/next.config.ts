@@ -10,6 +10,8 @@ const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:4000";
 const nextConfig: NextConfig = {
     // Builds a self-contained server in .next/standalone, so the server needs no npm install
     output: "standalone",
+    // No "X-Powered-By: Next.js" header
+    poweredByHeader: false,
     async rewrites() {
         return [
             {

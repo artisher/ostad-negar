@@ -33,17 +33,6 @@
         "searchHint": "Search students, classes, notes..."
     },
     "Dashboard": {
-        "welcome": "Hello, Teacher 👋",
-        "subtitle": "Ready to manage your classes today?",
-        "quickActions": "Quick Actions",
-        "addStudent": "Add Student",
-        "addStudentDescription": "Register a new student",
-        "addClass": "Add Class",
-        "addClassDescription": "Schedule a new class",
-        "groupClass": "Group Class",
-        "groupClassDescription": "Manage group classes",
-        "calendar": "Calendar",
-        "calendarDescription": "View weekly schedule",
         "todaySchedule": "Today's Schedule",
         "scheduledClasses": "Your scheduled classes",
         "viewCalendar": "View Calendar",
@@ -54,15 +43,6 @@
         "studentsToday": "Students Today",
         "teachingHours": "Teaching Hours",
         "hours": "{count} hrs",
-        "welcomeName": "Hello, {name} 👋",
-        "welcomeNoName": "Hello 👋",
-        "todayClasses": "Classes today",
-        "activeStudents": "Active students",
-        "activeClasses": "Active classes",
-        "pendingHomework": "Homework to check",
-        "notes": "Notes",
-        "notesDescription": "Write a quick note",
-        "setName": "Add your name in Settings",
         "legacyTitle": "Data found in this browser",
         "legacyText": "This browser has students and classes saved before accounts existed. Move them into your account? (This replaces what is in your account now.)",
         "legacyImport": "Move to my account",
@@ -75,7 +55,6 @@
         "today": "Today",
         "previousMonth": "Previous month",
         "nextMonth": "Next month",
-        "selectedDate": "Selected date",
         "weekdays": {
             "sat": "Sat",
             "sun": "Sun",
@@ -99,8 +78,8 @@
         "completed": "Completed",
         "upcoming": "Upcoming",
         "loading": "Loading...",
-        "tapHint": "Tap a class to see its details.",
-        "finished": "Done"
+        "finished": "Done",
+        "backToToday": "Back to today"
     },
     "Students": {
         "title": "Student Management",
@@ -140,7 +119,8 @@
         "confirmDeactivate": "Deactivate {name}? They will be removed from their classes.",
         "classes": "Classes",
         "optional": "(optional)",
-        "requiredLegend": "means required; everything else is optional."
+        "requiredLegend": "means required; everything else is optional.",
+        "confirmDeactivateButton": "Deactivate"
     },
     "StudentProfile": {
         "notFound": "Student not found",
@@ -349,7 +329,9 @@
         "languageLabel": "Switch to Persian",
         "login": "Log in",
         "register": "Sign up",
-        "pricing": "Pricing"
+        "pricing": "Pricing",
+        "filters": "Filters",
+        "faq": "FAQ"
     },
     "Landing": {
         "badge": "Made for teachers",
@@ -364,7 +346,9 @@
             "first": "English · B1",
             "second": "German · A2",
             "third": "English · C1",
-            "groupName": "German Group"
+            "groupName": "German Group",
+            "firstName": "Alex Johnson",
+            "thirdName": "Sarah Miller"
         },
         "homeworkReminder": "Homework reminder",
         "homeworkText": "Review the exercises on page 40.",
@@ -385,7 +369,57 @@
         "bestValue": "Best value",
         "startTrial": "Start {days} free days",
         "planFeatures": "Unlimited students and classes|Lesson reports and homework|Calendar and notes|Data backups",
-        "paymentNote": "Secure payment with Zarinpal"
+        "paymentNote": "Secure payment with Zarinpal",
+        "homeworkTitle": "Homework tracking",
+        "homeworkDescription": "See which homework still needs checking and which page to continue from next lesson.",
+        "mobileTitle": "On your phone, like an app",
+        "mobileDescription": "Add OstadNegar to your Android or iPhone home screen, no app store needed, with a menu made for phones.",
+        "safeTitle": "Your data is safe and yours",
+        "safeDescription": "Everything is backed up every night, and you can download a full backup yourself whenever you like.",
+        "extras": "Persian calendar|Notes|Quick search|Dark mode|Daily sentence in the languages you teach|Persian and English",
+        "showcaseTitle": "Here's what it looks like",
+        "showcaseSubtitle": "Your next class, today's schedule and unchecked homework at a glance, on computer and phone.",
+        "showcaseDesktopAlt": "The OstadNegar dashboard on a computer",
+        "showcaseMobileAlt": "The OstadNegar dashboard on a phone",
+        "stepsTitle": "Start in three steps",
+        "stepsSubtitle": "Less than ten minutes to your first weekly schedule.",
+        "step1Title": "Sign up",
+        "step1Text": "Create an account with your mobile number in a minute. The first 14 days are free.",
+        "step2Title": "Add your students and classes",
+        "step2Text": "Enter each class's weekly times once; your calendar fills itself.",
+        "step3Title": "One tap after each lesson",
+        "step3Text": "Tap \"Done\" and note the topic and homework, so next time you know where to pick up.",
+        "faqTitle": "Frequently asked questions",
+        "faq": {
+            "free": {
+                "q": "Do I have to pay to try it?",
+                "a": "No. The first 14 days are free and no bank card is needed. If it works for you, pick a plan."
+            },
+            "safe": {
+                "q": "Is my students' information safe?",
+                "a": "Your connection to the site is encrypted, each teacher only ever sees their own data, and everything is backed up every night. See the <privacy>privacy policy</privacy> for details."
+            },
+            "mobile": {
+                "q": "Does it work on my phone?",
+                "a": "Yes. OstadNegar is made for phones, and you can add it to your Android or iPhone home screen like an app."
+            },
+            "expired": {
+                "q": "Is my data deleted when my subscription ends?",
+                "a": "No. Your data stays; you can still see it and download a backup. You only need to renew to make changes. Renewal is never automatic, so nothing is charged without you."
+            },
+            "groups": {
+                "q": "Does it work for group classes and several languages?",
+                "a": "Yes. Private and group classes, in person and online, in any language you teach."
+            },
+            "refund": {
+                "q": "What if something goes wrong after I pay?",
+                "a": "Refunds are covered in the <terms>terms of use</terms>. Whatever the problem, let us know through the <contact>contact page</contact>."
+            }
+        },
+        "ctaTitle": "Get your classes organized today",
+        "ctaText": "14 days free, no bank card, no automatic renewal.",
+        "ctaButton": "Start for free",
+        "ctaLogin": "I have an account"
     },
     "Notes": {
         "title": "Notes",
@@ -446,7 +480,9 @@
         "theme_auto": "Auto",
         "themeHint": "\"Auto\" follows your phone or computer. This choice is saved on this device only.",
         "teachingLanguages": "Languages you teach",
-        "teachingLanguagesHint": "The sentence of the day on your dashboard is in these languages."
+        "teachingLanguagesHint": "The sentence of the day on your dashboard is in these languages.",
+        "importConfirmButton": "Restore",
+        "resetConfirmButton": "Erase everything"
     },
     "Auth": {
         "loginTitle": "Welcome back",
@@ -771,5 +807,53 @@
     "Daily": {
         "title": "Sentence of the day",
         "chooseLanguages": "Choose the languages you teach in Settings to see a proverb or motivating line in them here every day."
+    },
+    "Meta": {
+        "siteName": "OstadNegar",
+        "homeTitle": "OstadNegar | The smart assistant for language teachers",
+        "description": "Keep your weekly schedule, students, lesson reports and homework in one tidy place, on your phone and computer. Try it free for 14 days.",
+        "pages": {
+            "login": "Log in",
+            "register": "Sign up",
+            "forgotPassword": "Reset password",
+            "dashboard": "Dashboard",
+            "calendar": "Calendar",
+            "students": "Students",
+            "student": "Student profile",
+            "classes": "Classes",
+            "notes": "Notes",
+            "settings": "Settings",
+            "subscription": "My subscription",
+            "admin": "Admin panel",
+            "adminTeacher": "Teacher account",
+            "notFound": "Page not found"
+        }
+    },
+    "LoadError": {
+        "networkTitle": "We couldn't reach the server",
+        "networkText": "Your internet is weak or offline. We'll try again as soon as you're back online, or press the button now.",
+        "serverTitle": "Your data didn't load",
+        "serverText": "The server didn't answer properly just now. Try again in a moment; your data is safe.",
+        "retry": "Try again",
+        "retrying": "Trying..."
+    },
+    "ErrorPage": {
+        "title": "Something went wrong",
+        "text": "This page didn't open properly. Try again; your data is safe. If it keeps happening, let us know.",
+        "retry": "Try again",
+        "home": "Home page",
+        "dashboard": "Back to dashboard"
+    },
+    "NotFound": {
+        "text": "We couldn't find this page. Its address may have changed or been mistyped.",
+        "home": "Home page",
+        "dashboard": "Go to dashboard"
+    },
+    "Confirm": {
+        "title": "Are you sure?",
+        "dangerTitle": "Delete this?",
+        "confirm": "Confirm",
+        "delete": "Delete",
+        "cancel": "Cancel"
     }
 }

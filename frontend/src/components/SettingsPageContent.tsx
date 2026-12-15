@@ -32,6 +32,7 @@ import {
     showSuccess,
     updateProfile,
 } from "@/lib/storage";
+import { confirmDialog } from "./ConfirmDialog";
 
 type Message = { text: string; isError?: boolean };
 
@@ -120,7 +121,7 @@ export default function SettingsPageContent() {
     async function restoreBackup(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         event.target.value = "";
-        if (!file || !window.confirm(t("importConfirm"))) return;
+        if (!file || !(await confirmDialog({ message: t("importConfirm"), confirmLabel: t("importConfirmButton") }))) return;
 
         setIsBusy(true);
         const ok = await importAllData(await file.text());
@@ -129,7 +130,7 @@ export default function SettingsPageContent() {
     }
 
     async function resetData() {
-        if (!window.confirm(t("resetConfirm"))) return;
+        if (!(await confirmDialog({ message: t("resetConfirm"), danger: true, confirmLabel: t("resetConfirmButton") }))) return;
         setIsBusy(true);
         await resetAllData();
         setIsBusy(false);

@@ -56,7 +56,7 @@ export default function TodaySchedule({
     const studentName = (id: number) => students.find((student) => student.id === id)?.name;
 
     return (
-        <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
+        <section className="flex h-full flex-col rounded-2xl border border-line bg-white p-4 sm:p-6">
             {/* Header */}
             <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
@@ -93,7 +93,7 @@ export default function TodaySchedule({
                     ))}
                 </div>
             ) : sessions.length === 0 ? (
-                <div className="flex min-h-40 flex-col items-center justify-center rounded-lg bg-mist px-4 text-center">
+                <div className="flex min-h-40 flex-1 flex-col items-center justify-center rounded-lg bg-mist px-4 text-center">
                     <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white text-navy shadow-sm">
                         <CalendarDays size={25} />
                     </div>

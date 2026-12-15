@@ -120,6 +120,8 @@ export function createApp(
     // Wrong codes: the per-code limit stops guessing one code; this stops
     // asking for many codes and guessing each a few times.
     const codeChecksByPhone = createRateLimiter(15, 60 * 60 * 1000);
+    // Page crashes reported by browsers: enough to notice a bug, not to fill the log
+    const errorReportsByIp = createRateLimiter(20, 60 * 60 * 1000);
 
     app.disable("x-powered-by");
     app.set("trust proxy", "loopback");
@@ -604,6 +606,20 @@ export function createApp(
         admin.resetPassword(db, id, userId(req), await hashPassword(password));
         res.set("Cache-Control", "no-store");
         res.json({ password, teacher: admin.getTeacher(db, id), passwordResets: admin.listPasswordResets(db, id) });
+    });
+
+    /** A page broke in someone's browser: write it to the log so it can be fixed. */
+    router.post("/client-errors", (req, res) => {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const text = (value: unknown, max: number) =>
+            typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").slice(0, max) : "";
+        if (errorReportsByIp.hit(req.ip ?? "")) {
+            console.error(
+                `Client error on ${text(body.path, 200) || "?"}: ${text(body.message, 500) || "?"}` +
+                    (body.digest ? ` (digest ${text(body.digest, 100)})` : "")
+            );
+        }
+        res.status(204).end();
     });
 
     router.get("/health", (_req, res) => {

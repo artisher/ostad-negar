@@ -249,7 +249,10 @@ export default function Header() {
 
                 {/* End: language, notifications, profile */}
                 <div className="flex items-center gap-2 md:gap-4">
-                    <LanguageSwitcher className="text-ink hover:bg-canvas hover:text-navy" />
+                    {/* On phones the language switch is in the menu, to leave room here */}
+                    <div className="hidden sm:block">
+                        <LanguageSwitcher className="text-ink hover:bg-canvas hover:text-navy" />
+                    </div>
 
                     <div ref={bellRef} className="relative">
                         <button

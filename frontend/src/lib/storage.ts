@@ -189,6 +189,8 @@ type DataResponse = { data: Omit<AppState, "user" | "subscription"> };
 
 let state: AppState | null = null;
 let loading: Promise<void> | null = null;
+/** Why the first load failed (e.g. "network"), so the page can offer to try again. */
+let loadError: string | null = null;
 
 function notify() {
     window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
@@ -205,8 +207,19 @@ export function getState() {
     return state;
 }
 
+/** Why loading the data failed, or null (still loading, loaded, or not tried). */
+export function getLoadError() {
+    return loadError;
+}
+
 /** Loads the logged-in teacher and their data (once; later calls share it). */
 export function loadAll() {
+    if (loadError) {
+        // Trying again: show the loading state instead of the error
+        loadError = null;
+        notify();
+    }
+
     loading ??= Promise.all([
         api<{ user: User; subscription: Subscription }>("GET", "/auth/me"),
         api<DataResponse>("GET", "/data"),
@@ -221,8 +234,9 @@ export function loadAll() {
             if (error instanceof ApiError && error.status === 401) {
                 window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
             } else {
-                const code = error instanceof ApiError ? error.code : "serverError";
-                window.dispatchEvent(new CustomEvent(ERROR_EVENT, { detail: code }));
+                // The page shows this with a "try again" button
+                loadError = error instanceof ApiError ? error.code : "serverError";
+                notify();
             }
         });
 
@@ -232,6 +246,7 @@ export function loadAll() {
 function clearState() {
     state = null;
     loading = null;
+    loadError = null;
     notify();
 }
 

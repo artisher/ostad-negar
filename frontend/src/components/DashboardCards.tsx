@@ -106,13 +106,13 @@ export function NextClassCard({ today }: { today: Date }) {
                     </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     {item.location === "online" && item.meetingLink && (
                         <a
                             href={toExternalUrl(item.meetingLink)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/20"
+                            className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/20 sm:flex-none"
                         >
                             <ExternalLink size={17} />
                             {t("join")}
@@ -121,7 +121,7 @@ export function NextClassCard({ today }: { today: Date }) {
                     <button
                         type="button"
                         onClick={() => setDetails(session)}
-                        className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/20"
+                        className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/20 sm:flex-none"
                     >
                         <Info size={17} />
                         {t("details")}
@@ -130,7 +130,7 @@ export function NextClassCard({ today }: { today: Date }) {
                         <button
                             type="button"
                             onClick={() => setReport(session)}
-                            className="anim-glow flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-bold text-white hover:bg-mint-2"
+                            className="anim-glow flex w-full items-center justify-center gap-2 sm:w-auto rounded-xl bg-mint px-5 py-3 text-sm font-bold text-white hover:bg-mint-2"
                         >
                             <Check size={18} />
                             {t("finished")}

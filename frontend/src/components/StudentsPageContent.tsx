@@ -26,6 +26,8 @@ import {
     Power,
     Trash2,
 } from "lucide-react";
+import { confirmDialog } from "./ConfirmDialog";
+import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 export default function StudentsPageContent() {
     const t = useTranslations("Students");
@@ -41,6 +43,8 @@ export default function StudentsPageContent() {
     const [isSaving, setIsSaving] = useState(false);
     const [languageFilter, setLanguageFilter] = useState("all");
     const [levelFilter, setLevelFilter] = useState("all");
+    // Phones: the filter menus stay folded until asked for
+    const [showFilters, setShowFilters] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const [newStudent, setNewStudent] = useState({
@@ -127,10 +131,16 @@ export default function StudentsPageContent() {
     const classCount = (studentId: number) =>
         classes.filter((item) => item.studentIds.includes(studentId)).length;
 
-    function toggleStudentStatus(student: Student) {
+    async function toggleStudentStatus(student: Student) {
         if (student.status === "active") {
             // Deactivating takes them out of their classes, so ask first if they are in any.
-            if (classCount(student.id) > 0 && !window.confirm(t("confirmDeactivate", { name: student.name }))) {
+            if (
+                classCount(student.id) > 0 &&
+                !(await confirmDialog({
+                    message: t("confirmDeactivate", { name: student.name }),
+                    confirmLabel: t("confirmDeactivateButton"),
+                }))
+            ) {
                 return;
             }
             void setStudentStatus(student.id, "inactive");
@@ -139,8 +149,8 @@ export default function StudentsPageContent() {
         }
     }
 
-    function handleDeleteStudent(student: Student) {
-        if (window.confirm(t("confirmDelete", { name: student.name }))) {
+    async function handleDeleteStudent(student: Student) {
+        if (await confirmDialog({ message: t("confirmDelete", { name: student.name }), danger: true })) {
             void deleteStudent(student.id);
         }
     }
@@ -196,14 +206,14 @@ export default function StudentsPageContent() {
     }
 
     return (
-        <div className="space-y-7">
+        <div className="space-y-4 sm:space-y-7">
             {/* Page Header */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-navy">
                         {t("title")}
                     </h1>
-                    <p className="mt-2 text-sm text-slate-500">
+                    <p className="mt-2 hidden text-sm text-slate-500 sm:block">
                         {t("subtitle")}
                     </p>
                 </div>
@@ -213,15 +223,23 @@ export default function StudentsPageContent() {
                         closeStudentModal();
                         setIsModalOpen(true);
                     }}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2"
+                    className="hidden items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2 sm:flex"
                 >
                     <Plus size={18} />
                     {t("addStudent")}
                 </button>
             </div>
 
+            <AddFab
+                label={t("addStudent")}
+                onClick={() => {
+                    closeStudentModal();
+                    setIsModalOpen(true);
+                }}
+            />
+
             {/* Summary */}
-            <div className="flex flex-wrap gap-2">
+            <SummaryStrip>
                 <SummaryCard
                     title={t("totalStudents")}
                     value={num(students.length)}
@@ -237,11 +255,12 @@ export default function StudentsPageContent() {
                     value={num(students.filter((s) => s.status === "inactive").length)}
                     icon={<UserRound size={14} />}
                 />
-            </div>
+            </SummaryStrip>
 
             {/* Filters */}
-            <div className="rounded-2xl border border-line bg-white p-4">
+            <div className="rounded-2xl border border-line bg-white p-3 sm:p-4">
                 <div className="flex flex-col gap-3 lg:flex-row">
+                    <div className="flex flex-1 gap-2">
                     <div className="relative flex-1">
                         <Search
                             size={18}
@@ -254,8 +273,14 @@ export default function StudentsPageContent() {
                             className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none transition focus:border-navy"
                         />
                     </div>
+                    <FilterToggle
+                        open={showFilters}
+                        onToggle={() => setShowFilters((open) => !open)}
+                        active={languageFilter !== "all" || levelFilter !== "all"}
+                    />
+                    </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row">
+                    <div className={`${showFilters ? "anim-drop grid" : "hidden"} grid-cols-2 gap-3 sm:flex sm:flex-row`}>
                         <div className="flex items-center gap-2 rounded-xl border border-line px-3">
                             <SlidersHorizontal size={16} className="text-slate-400" />
                             <select
@@ -576,20 +601,3 @@ export default function StudentsPageContent() {
     );
 }
 
-function SummaryCard({
-    title,
-    value,
-    icon,
-}: {
-    title: string;
-    value: string;
-    icon: React.ReactNode;
-}) {
-    return (
-        <div className="flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pe-3.5 ps-2 text-xs text-slate-600">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-soft text-navy">{icon}</span>
-            <span className="font-bold text-navy">{value}</span>
-            {title}
-        </div>
-    );
-}

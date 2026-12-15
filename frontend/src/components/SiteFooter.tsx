@@ -3,6 +3,12 @@ import { GraduationCap, Mail, Phone } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { SITE, localDigits } from "@/lib/site";
 
+/**
+ * The Enamad trust seal, exactly as enamad.ir gave it (it must not be changed,
+ * or the seal stops showing). Shown on every public page, including the home page.
+ */
+const ENAMAD_SEAL = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9280179&Code=0U0c22AAH6pBduiuzAdcEQVfpVE8rxGC'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9280179&Code=0U0c22AAH6pBduiuzAdcEQVfpVE8rxGC' alt='' style='cursor:pointer' code='0U0c22AAH6pBduiuzAdcEQVfpVE8rxGC'></a>`;
+
 /** Bottom of the public pages, with the legal pages and contact details. */
 export default async function SiteFooter() {
     const t = await getTranslations("Site");
@@ -24,6 +30,10 @@ export default async function SiteFooter() {
                         {tCommon("brand")}
                     </div>
                     <p className="mt-3 max-w-xs text-sm leading-7 text-slate-300">{t("tagline")}</p>
+                    <div
+                        className="mt-5 inline-flex min-h-24 min-w-20 items-center justify-center rounded-xl bg-white p-2 [&_img]:h-auto [&_img]:max-w-[110px]"
+                        dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }}
+                    />
                 </div>
 
                 <nav aria-label={t("linksTitle")}>

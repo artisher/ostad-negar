@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localDigits } from "@/lib/site";
 import {
@@ -33,6 +33,8 @@ import {
     Trash2,
     AlertTriangle,
 } from "lucide-react";
+import { confirmDialog } from "./ConfirmDialog";
+import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 const weekDays = WEEK_DAYS_FROM_SATURDAY;
 
@@ -70,6 +72,8 @@ export default function ClassesPageContent() {
     const [search, setSearch] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
     const [statusFilter, setStatusFilter] = useState("all");
+    // Phones: the filter menus stay folded until asked for
+    const [showFilters, setShowFilters] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [form, setForm] = useState(emptyForm);
     const [isSaving, setIsSaving] = useState(false);
@@ -173,6 +177,16 @@ export default function ClassesPageContent() {
         }));
     }
 
+    // "/classes#new" (the dashboard's "add class" button) opens the form right away
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (window.location.hash !== "#new") return;
+            window.history.replaceState(window.history.state, "", window.location.pathname);
+            setIsModalOpen(true);
+        }, 0);
+        return () => clearTimeout(timer);
+    }, []);
+
     function openAddClass() {
         setEditingClassId(null);
         setForm(emptyForm);
@@ -250,8 +264,8 @@ export default function ClassesPageContent() {
         void setClassStatus(item.id, item.status === "active" ? "inactive" : "active");
     }
 
-    function handleDeleteClass(item: TeachingClass) {
-        if (window.confirm(t("confirmDelete", { name: item.name }))) {
+    async function handleDeleteClass(item: TeachingClass) {
+        if (await confirmDialog({ message: t("confirmDelete", { name: item.name }), danger: true })) {
             void deleteClass(item.id);
         }
     }
@@ -298,34 +312,37 @@ export default function ClassesPageContent() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
             {/* Header */}
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-navy">{t("title")}</h1>
-                    <p className="mt-2 text-sm text-slate-500">{t("subtitle")}</p>
+                    <p className="mt-2 hidden text-sm text-slate-500 sm:block">{t("subtitle")}</p>
                 </div>
 
                 <button
                     type="button"
                     onClick={openAddClass}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2"
+                    className="hidden items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-2 sm:flex"
                 >
                     <Plus size={18} />
                     {t("addClass")}
                 </button>
             </div>
 
+            <AddFab label={t("addClass")} onClick={openAddClass} />
+
             {/* Summary */}
-            <div className="flex flex-wrap gap-2">
+            <SummaryStrip>
                 <SummaryCard title={t("totalClasses")} value={num(classes.length)} icon={<BookOpen size={14} />} />
                 <SummaryCard title={t("activeClasses")} value={num(activeCount)} icon={<CalendarDays size={14} />} />
                 <SummaryCard title={t("studentsInClasses")} value={num(totalStudents)} icon={<Users size={14} />} />
-            </div>
+            </SummaryStrip>
 
             {/* Filters */}
-            <div className="rounded-2xl border border-line bg-white p-4">
+            <div className="rounded-2xl border border-line bg-white p-3 sm:p-4">
                 <div className="flex flex-col gap-3 lg:flex-row">
+                    <div className="flex flex-1 gap-2">
                     <div className="relative flex-1">
                         <Search
                             size={18}
@@ -338,8 +355,14 @@ export default function ClassesPageContent() {
                             className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none focus:border-navy"
                         />
                     </div>
+                    <FilterToggle
+                        open={showFilters}
+                        onToggle={() => setShowFilters((open) => !open)}
+                        active={typeFilter !== "all" || statusFilter !== "all"}
+                    />
+                    </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row">
+                    <div className={`${showFilters ? "anim-drop grid" : "hidden"} grid-cols-2 gap-3 sm:flex sm:flex-row`}>
                         <select
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
@@ -855,15 +878,6 @@ function IconButton({
     );
 }
 
-function SummaryCard({ title, value, icon }: { title: string; value: string; icon: React.ReactNode }) {
-    return (
-        <div className="flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pe-3.5 ps-2 text-xs text-slate-600">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-soft text-navy">{icon}</span>
-            <span className="font-bold text-navy">{value}</span>
-            {title}
-        </div>
-    );
-}
 
 /** A labelled field; `mark` adds a red * (must fill) or a grey "(optional)". */
 function FormField({

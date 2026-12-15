@@ -2,7 +2,9 @@
 # One-time setup of the server for OstadNegar. Safe to run again.
 # From the project folder in Git Bash:
 #   ssh iran "bash -s" < deploy/setup-server.sh
-#   scp deploy/nginx-ostadnegar.conf iran:/etc/nginx/sites-available/ostadnegar
+#   then nginx and HTTPS: see the top of deploy/nginx-ostadnegar.conf
+#   scp deploy/nginx-ostadnegar-headers.conf iran:/etc/nginx/snippets/ostadnegar-headers.conf
+#   and the nightly backup: bash deploy/setup-backups.sh (after the first deploy)
 #
 # Leaves everything else on the server alone: its own Node, pm2 apps and nginx sites.
 set -euo pipefail

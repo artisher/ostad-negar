@@ -337,3 +337,22 @@ describe("teaching data", () => {
         assert.equal(reset.json.data.students.length, 0);
     });
 });
+
+describe("page crash reports", () => {
+    test("are written to the log on one line, and answer with no content", async () => {
+        const logged: string[] = [];
+        const original = console.error;
+        console.error = (...args: unknown[]) => void logged.push(args.join(" "));
+        try {
+            const response = await fetch(base + "/client-errors", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ message: "boom\nsecond line", path: "/fa/students", digest: "123" }),
+            });
+            assert.equal(response.status, 204);
+        } finally {
+            console.error = original;
+        }
+        assert.deepEqual(logged, ["Client error on /fa/students: boom second line (digest 123)"]);
+    });
+});

@@ -36,6 +36,7 @@ export default async function SiteHeader({ onHome = false }: { onHome?: boolean 
                 <div className="flex items-center gap-2 sm:gap-4">
                     {sectionLink("features", tCommon("features"))}
                     {sectionLink("pricing", tCommon("pricing"))}
+                    {sectionLink("faq", tCommon("faq"))}
 
                     <LanguageSwitcher className="text-slate-600 hover:bg-slate-100" />
 

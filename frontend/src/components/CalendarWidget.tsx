@@ -108,13 +108,14 @@ export default function CalendarWidget({
         cells.push(null);
     }
 
-    const monthTitle = new Intl.DateTimeFormat(
-        calendarLocale,
-        {
-            month: "long",
-            year: "numeric",
-        }
-    ).format(monthAnchor);
+    // Month first ("آذر ۱۴۰۵"); Intl puts the Persian year before the month
+    const monthTitle = [{ month: "long" } as const, { year: "numeric" } as const]
+        .map((part) =>
+            new Intl.DateTimeFormat(calendarLocale, part)
+                .formatToParts(monthAnchor)
+                .find((piece) => piece.type === Object.keys(part)[0])?.value
+        )
+        .join(" ");
 
     const formatDay = (date: Date) =>
         new Intl.DateTimeFormat(calendarLocale, {
@@ -389,30 +390,6 @@ export default function CalendarWidget({
                         </AnimatePresence>
                     </div>
                 </LayoutGroup>
-
-                {/* Selected date */}
-                <motion.div
-                    key={dateKey(selectedDate)}
-                    initial={shouldReduceMotion ? false : {
-                        opacity: 0,
-                        y: 8,
-                    }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="mt-5 flex items-center justify-between rounded-xl border border-line bg-mist px-3 py-3"
-                >
-                    <span className="text-xs font-medium text-slate-500">
-                        {t("selectedDate")}
-                    </span>
-
-                    <span className="text-xs font-bold text-navy">
-                        {new Intl.DateTimeFormat(calendarLocale, {
-                            day: "numeric",
-                            month: "long",
-                            year: "numeric",
-                        }).format(selectedDate)}
-                    </span>
-                </motion.div>
             </div>
         </motion.section>
     );

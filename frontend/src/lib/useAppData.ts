@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import {
     DATA_CHANGED_EVENT,
+    getLoadError,
     getLocalDateString,
     getState,
     loadAll,
@@ -24,6 +25,8 @@ type AppData = {
     notes: Note[];
     settings: { teacherName: string };
     isLoaded: boolean;
+    /** Why loading failed (e.g. "network"); the dashboard then offers to try again. */
+    loadError: string | null;
     /** Goes up on every change, so memos that read lessons can refresh. */
     version: number;
 };
@@ -37,6 +40,7 @@ const EMPTY: AppData = {
     notes: [],
     settings: { teacherName: "" },
     isLoaded: false,
+    loadError: null,
     version: 0,
 };
 
@@ -44,6 +48,7 @@ const EMPTY: AppData = {
 // so React sees the same object until something actually changes.
 let snapshot: AppData = EMPTY;
 let snapshotOf: ReturnType<typeof getState> | undefined;
+let snapshotError: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -65,17 +70,20 @@ function subscribe(listener: () => void) {
 
 function getSnapshot(): AppData {
     const state = getState();
-    if (state !== snapshotOf) {
+    const loadError = getLoadError();
+    if (state !== snapshotOf || loadError !== snapshotError) {
         snapshotOf = state;
+        snapshotError = loadError;
         version += 1;
         snapshot = state
             ? {
                 ...state,
                 settings: { teacherName: state.user.name },
                 isLoaded: true,
+                loadError: null,
                 version,
             }
-            : { ...EMPTY, version };
+            : { ...EMPTY, loadError, version };
     }
     return snapshot;
 }

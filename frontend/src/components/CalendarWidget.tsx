@@ -10,6 +10,7 @@ import {
     ChevronRight,
     CalendarDays,
 } from "lucide-react";
+import { monthTitle } from "@/lib/monthTitle";
 
 type CalendarWidgetProps = {
     locale: string;
@@ -108,14 +109,7 @@ export default function CalendarWidget({
         cells.push(null);
     }
 
-    // Month first ("آذر ۱۴۰۵"); Intl puts the Persian year before the month
-    const monthTitle = [{ month: "long" } as const, { year: "numeric" } as const]
-        .map((part) =>
-            new Intl.DateTimeFormat(calendarLocale, part)
-                .formatToParts(monthAnchor)
-                .find((piece) => piece.type === Object.keys(part)[0])?.value
-        )
-        .join(" ");
+    const title = monthTitle(monthAnchor, calendarLocale);
 
     const formatDay = (date: Date) =>
         new Intl.DateTimeFormat(calendarLocale, {
@@ -245,7 +239,7 @@ export default function CalendarWidget({
 
                     <AnimatePresence mode="wait" initial={false} custom={monthDirection}>
                         <motion.h3
-                            key={monthTitle}
+                            key={title}
                             custom={monthDirection}
                             variants={monthVariants}
                             initial="enter"
@@ -257,7 +251,7 @@ export default function CalendarWidget({
                             }}
                             className="text-sm font-bold text-navy"
                         >
-                            {monthTitle}
+                            {title}
                         </motion.h3>
                     </AnimatePresence>
 
@@ -295,7 +289,7 @@ export default function CalendarWidget({
 
                         <AnimatePresence mode="wait" initial={false} custom={monthDirection}>
                             <motion.div
-                                key={monthTitle}
+                                key={title}
                                 custom={monthDirection}
                                 variants={monthVariants}
                                 initial="enter"

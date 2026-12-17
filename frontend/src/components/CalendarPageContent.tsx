@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Video, CheckCircle2 } from "lucide-react";
 import { useDigits } from "@/lib/digits";
 import { useAppData, useToday } from "@/lib/useAppData";
+import { monthTitle } from "@/lib/monthTitle";
 import { getSessionsForDate, isSessionCompleted, type Session } from "@/lib/storage";
 import SessionDetailsModal from "./SessionDetailsModal";
 
@@ -21,6 +22,12 @@ function isSameDay(first: Date, second: Date) {
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
+/** Phones list the days under each other, so today can be far below the fold. */
+function scrollToToday(element: HTMLElement | null) {
+    if (!element || window.matchMedia("(min-width: 1024px)").matches) return;
+    element.scrollIntoView({ behavior: "instant", block: "start" });
+}
+
 export default function CalendarPageContent() {
     const t = useTranslations("CalendarPage");
     const tSchedule = useTranslations("Schedule");
@@ -34,6 +41,17 @@ export default function CalendarPageContent() {
     const today = useToday();
     const [weekOffset, setWeekOffset] = useState(0);
     const [openSession, setOpenSession] = useState<Session | null>(null);
+
+    const todayRef = useRef<HTMLDivElement>(null);
+
+    // Opening the page (or coming back to this week) brings today into view
+    const showsToday = isLoaded && today !== null && weekOffset === 0;
+    useEffect(() => {
+        const element = todayRef.current;
+        if (showsToday && element && element.getBoundingClientRect().top > window.innerHeight / 2) {
+            scrollToToday(element);
+        }
+    }, [showsToday]);
 
     const weekDates = useMemo(() => {
         if (!today) return [];
@@ -65,8 +83,11 @@ export default function CalendarPageContent() {
 
     const calendarLocale = isPersian ? "fa-IR-u-ca-persian" : "en-US";
     const dateFormatter = new Intl.DateTimeFormat(calendarLocale, { day: "numeric", month: "short" });
+    const todayLabel = today
+        ? new Intl.DateTimeFormat(calendarLocale, { weekday: "long", day: "numeric", month: "long" }).format(today)
+        : "";
     const weekTitle = weekDates.length
-        ? new Intl.DateTimeFormat(calendarLocale, { month: "long", year: "numeric" }).format(weekDates[0])
+        ? monthTitle(weekDates[0], calendarLocale)
         : "";
 
     const studentName = (id: number) => students.find((student) => student.id === id)?.name;
@@ -77,15 +98,31 @@ export default function CalendarPageContent() {
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-navy">{t("title")}</h1>
-                    <p className="mt-2 text-base text-slate-500">{t("subtitle")}</p>
+                    <p className="mt-2 flex min-h-6 items-center gap-2 text-base text-slate-600">
+                        {todayLabel && (
+                            <>
+                                <span className="h-2.5 w-2.5 rounded-full bg-mint" />
+                                <span>
+                                    {t("todayIs")} <strong className="text-navy">{todayLabel}</strong>
+                                </span>
+                            </>
+                        )}
+                    </p>
                 </div>
 
                 <button
                     type="button"
-                    onClick={() => setWeekOffset(0)}
-                    className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium text-navy transition hover:bg-slate-50"
+                    onClick={() => {
+                        setWeekOffset(0);
+                        scrollToToday(todayRef.current);
+                    }}
+                    className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                        weekOffset === 0
+                            ? "border-line bg-white text-navy hover:bg-slate-50"
+                            : "border-navy bg-navy text-white hover:bg-navy-2"
+                    }`}
                 >
-                    {t("today")}
+                    {t("goToToday")}
                 </button>
             </div>
 
@@ -132,14 +169,24 @@ export default function CalendarPageContent() {
                             const daySessions = sessionsByDay[index];
 
                             return (
-                                <div key={dayKey} className="bg-white lg:min-h-[390px]">
+                                <div
+                                    key={dayKey}
+                                    ref={isToday ? todayRef : undefined}
+                                    aria-current={isToday ? "date" : undefined}
+                                    className={`scroll-mt-24 lg:min-h-[390px] ${isToday ? "bg-mint/10 ring-2 ring-inset ring-mint" : "bg-white"}`}
+                                >
                                     <div
-                                        className={`flex items-center justify-between border-b border-line p-3 lg:block lg:text-center ${isToday ? "bg-emerald-50" : "bg-mist"}`}
+                                        className={`flex items-center justify-between border-b border-line p-3 lg:block lg:text-center ${isToday ? "keep-colors bg-[#087F5B]" : "bg-mist"}`}
                                     >
-                                        <p className={`text-sm font-semibold ${isToday ? "text-mint-dark" : "text-slate-600"}`}>
+                                        <p className={`flex items-center gap-2 text-sm font-semibold lg:flex-wrap lg:justify-center lg:gap-1.5 ${isToday ? "text-white" : "text-slate-600"}`}>
                                             {t(`weekdays.${dayKey}`)}
+                                            {isToday && (
+                                                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#087F5B]">
+                                                    {t("todayBadge")}
+                                                </span>
+                                            )}
                                         </p>
-                                        <p className={`text-base font-bold lg:mt-1 ${isToday ? "text-mint-dark" : "text-slate-700"}`}>
+                                        <p className={`text-base font-bold lg:mt-1 ${isToday ? "text-white" : "text-slate-700"}`}>
                                             {dateFormatter.format(date)}
                                         </p>
                                     </div>

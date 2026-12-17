@@ -258,8 +258,6 @@
     },
     "CalendarPage": {
         "title": "Weekly Calendar",
-        "subtitle": "Your recurring weekly class schedule",
-        "today": "This week",
         "previousWeek": "Previous week",
         "nextWeek": "Next week",
         "activeClasses": "Active Classes",
@@ -277,7 +275,10 @@
             "wednesday": "Wednesday",
             "thursday": "Thursday",
             "friday": "Friday"
-        }
+        },
+        "todayBadge": "Today",
+        "todayIs": "Today is",
+        "goToToday": "Go to today"
     },
     "Session": {
         "close": "Close",

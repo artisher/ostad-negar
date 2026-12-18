@@ -83,6 +83,8 @@
         }
     },
     "Students": {
+        "sessionFee": "هزینهٔ هر جلسه",
+        "toman": "تومان",
         "title": "مدیریت دانشجویان",
         "subtitle": "اطلاعات و زبان‌آموزان خودت رو مدیریت کن.",
         "addStudent": "افزودن دانشجو",
@@ -130,6 +132,8 @@
         "fixErrors": "دانشجو ثبت نشد. موردهای قرمز بالا را درست کن."
     },
     "StudentProfile": {
+        "sessionFee": "هزینهٔ هر جلسه",
+        "feeAmount": "{amount} تومان",
         "notFound": "دانشجو پیدا نشد",
         "groupMembers": "اعضای کلاس",
         "backToStudents": "بازگشت به دانشجویان",
@@ -218,7 +222,6 @@
         "inPerson": "حضوری",
         "weeklySessions": "{count, number} جلسه در هفته",
         "formSubtitle": "اطلاعات کلاس جدید رو وارد کن.",
-        "classNamePlaceholder": "مثلاً English Conversation",
         "language": "زبان آموزشی",
         "level": "سطح",
         "studentName": "دانشجوها",
@@ -264,8 +267,12 @@
         "requiredLegend": "یعنی پر کردنش لازم است؛ بقیه اختیاری‌اند.",
         "hour": "ساعت",
         "minute": "دقیقه",
-        "nameRequired": "نام کلاس را بنویس.",
-        "fixErrors": "کلاس ثبت نشد. موردهای قرمز بالا را درست کن."
+        "fixErrors": "کلاس ثبت نشد. موردهای قرمز بالا را درست کن.",
+        "autoGroup": "گروه {subject}",
+        "autoPrivate": "کلاس خصوصی {subject}",
+        "autoNameHint": "اسم را خودمان می‌نویسیم؛ اگر خواستی عوضش کن.",
+        "useAutoName": "برگرداندن اسم خودکار",
+        "nameTaken": "یک کلاس دیگر هم همین اسم را دارد."
     },
     "CalendarPage": {
         "title": "تقویم هفتگی",

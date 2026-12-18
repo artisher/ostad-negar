@@ -127,3 +127,48 @@ describe("profile photo", () => {
         assert.equal((await call("GET", "/auth/me")).json.user.photo, null);
     });
 });
+
+describe("price of a session", () => {
+    const student = { name: "Sara", phone: "09120000000", language: "English", level: "A1" };
+
+    test("is optional, can be changed and cleared, and is kept in backups", async () => {
+        const { call } = await teacher();
+        const { json } = await call("POST", "/students", student);
+        assert.equal(json.data.students[0].sessionFee, null);
+
+        const path = `/students/${json.data.students[0].id}`;
+        const changed = await call("PUT", path, { ...student, sessionFee: 500000 });
+        assert.equal(changed.json.data.students[0].sessionFee, 500000);
+
+        const backup = (await call("GET", "/export")).json;
+        const restored = await call("POST", "/import", backup);
+        assert.equal(restored.json.data.students[0].sessionFee, 500000);
+
+        const cleared = await call("PUT", `/students/${restored.json.data.students[0].id}`, { ...student, sessionFee: null });
+        assert.equal(cleared.json.data.students[0].sessionFee, null);
+    });
+
+    test("refuses wrong amounts", async () => {
+        const { call } = await teacher();
+        for (const sessionFee of [-1, 1.5, "500", 1e12]) {
+            assert.equal((await call("POST", "/students", { ...student, sessionFee })).status, 400);
+        }
+    });
+});
+
+test("renaming a student renames only the private classes named after them", async () => {
+    const { call } = await teacher();
+    const student = { name: "Sara", phone: "09120000000", language: "English", level: "B2" };
+    const studentId = (await call("POST", "/students", student)).json.data.students[0].id;
+    const day = (name: string) => ({ ...sampleClass, name, studentIds: [studentId] });
+    await call("POST", "/classes", { ...day("Sara · English B2"), type: "private" });
+    await call("POST", "/classes", { ...day("IELTS Sara"), type: "private" });
+    await call("POST", "/classes", day("Sara · group"));
+
+    const { json } = await call("PUT", `/students/${studentId}`, { ...student, name: "Sara Mohammadi" });
+    assert.deepEqual(json.data.classes.map((item: { name: string }) => item.name).sort(), [
+        "IELTS Sara",
+        "Sara Mohammadi · English B2",
+        "Sara · group",
+    ]);
+});

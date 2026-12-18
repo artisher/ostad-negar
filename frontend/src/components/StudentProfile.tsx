@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Phone, Mail, BookOpen, MapPin, Video, ExternalLink, UserRound, NotebookPen, Pin } from "lucide-react";
+import { ArrowRight, Phone, Mail, BookOpen, MapPin, Video, ExternalLink, UserRound, NotebookPen, Pin, Wallet } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import LevelBadge from "./LevelBadge";
 import { useDigits } from "@/lib/digits";
@@ -90,6 +90,16 @@ export default function StudentProfile({ studentId }: { studentId: string }) {
                         value={student.email}
                         href={student.email ? `mailto:${student.email}` : undefined}
                     />
+                    {student.sessionFee !== null && (
+                        <ContactButton
+                            icon={<Wallet size={19} />}
+                            label={t("sessionFee")}
+                            value={t("feeAmount", {
+                                amount: new Intl.NumberFormat(isPersian ? "fa-IR" : "en-US").format(student.sessionFee),
+                            })}
+                            valueDir="auto"
+                        />
+                    )}
                 </div>
             </section>
 
@@ -246,18 +256,20 @@ function ContactButton({
     label,
     value,
     href,
+    valueDir = "ltr",
 }: {
     icon: React.ReactNode;
     label: string;
     value: string;
     href?: string;
+    valueDir?: "ltr" | "auto";
 }) {
     const content = (
         <>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-navy">{icon}</span>
             <span>
                 <span className="block text-sm text-slate-500">{label}</span>
-                <span dir="ltr" className="block text-base font-semibold text-navy">{value || "—"}</span>
+                <span dir={valueDir} className="block text-base font-semibold text-navy">{value || "—"}</span>
             </span>
         </>
     );

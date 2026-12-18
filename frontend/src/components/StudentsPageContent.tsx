@@ -30,7 +30,7 @@ import {
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
 import LevelBadge from "./LevelBadge";
-import { isEmail, isPhone } from "@/lib/validate";
+import { isEmail, isPhone, latinDigits } from "@/lib/validate";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 export default function StudentsPageContent() {
@@ -59,6 +59,8 @@ export default function StudentsPageContent() {
         email: "",
         language: "English",
         level: "A1",
+        // Only the digits, as text while typing
+        sessionFee: "",
     });
 
     const errors = {
@@ -100,6 +102,7 @@ export default function StudentsPageContent() {
             email: student.email,
             language: student.language,
             level: student.level,
+            sessionFee: student.sessionFee === null ? "" : String(student.sessionFee),
         });
 
         setIsModalOpen(true);
@@ -116,6 +119,7 @@ export default function StudentsPageContent() {
             email: "",
             language: "English",
             level: "A1",
+            sessionFee: "",
         });
     }
 
@@ -127,6 +131,7 @@ export default function StudentsPageContent() {
             name: newStudent.name.trim(),
             phone: newStudent.phone.trim(),
             email: newStudent.email.trim(),
+            sessionFee: newStudent.sessionFee === "" ? null : Number(newStudent.sessionFee),
         };
 
         if (isSaving) return;
@@ -601,6 +606,36 @@ export default function StudentsPageContent() {
                                             </option>
                                         ))}
                                     </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="session-fee" className="mb-2 block text-sm font-medium text-navy">
+                                    {t("sessionFee")} <span className="text-xs font-normal text-slate-400">{t("optional")}</span>
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="session-fee"
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        dir="ltr"
+                                        value={newStudent.sessionFee && num(Number(newStudent.sessionFee))}
+                                        onChange={(e) =>
+                                            setNewStudent({
+                                                ...newStudent,
+                                                // Shown as 500,000 but kept as digits; at most 9 of them
+                                                sessionFee: latinDigits(e.target.value)
+                                                    .replace(/\D/g, "")
+                                                    .replace(/^0+(?=\d)/, "")
+                                                    .slice(0, 9),
+                                            })
+                                        }
+                                        placeholder={num(500000)}
+                                        className="w-full rounded-xl border border-line py-3 pl-4 pr-20 text-sm outline-none focus:border-navy"
+                                    />
+                                    <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-slate-500">
+                                        {t("toman")}
+                                    </span>
                                 </div>
                             </div>
 

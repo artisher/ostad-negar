@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localDigits } from "@/lib/site";
+import { automaticClassNames } from "@/lib/className";
 import {
     LANGUAGES,
     LEVELS,
@@ -32,6 +33,7 @@ import {
     Power,
     Trash2,
     AlertTriangle,
+    RotateCcw,
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
@@ -42,7 +44,8 @@ import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 const weekDays = WEEK_DAYS_FROM_SATURDAY;
 
 const emptyForm = {
-    name: "",
+    /** null = our automatic name; text = written by the teacher */
+    name: null as string | null,
     language: "English",
     level: "A1",
     type: "private" as ClassType,
@@ -73,6 +76,7 @@ const format = (minutes: number) =>
 
 export default function ClassesPageContent() {
     const t = useTranslations("Classes");
+    const tWeek = useTranslations("StudentProfile.weekdays");
     const locale = useLocale();
     const num = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
     const { students, classes, isLoaded } = useAppData();
@@ -128,17 +132,33 @@ export default function ClassesPageContent() {
         (item) => timeToMinutes(item.end) <= timeToMinutes(item.start)
     );
 
+    const autoNames = (item: Pick<TeachingClass, "type" | "language" | "level" | "schedule" | "studentIds">) =>
+        automaticClassNames(
+            item,
+            item.studentIds.length > 0 ? studentName(item.studentIds[0]) : "",
+            {
+                group: (subject) => t("autoGroup", { subject }),
+                private: (subject) => t("autoPrivate", { subject }),
+                weekday: (day) => tWeek(day),
+            },
+            locale
+        );
+    const isUsed = (name: string) => classes.some((item) => item.id !== editingClassId && item.name === name);
+    const suggestions = autoNames(form);
+    const autoName = suggestions.find((name) => !isUsed(name)) ?? suggestions[suggestions.length - 1];
+    const className = form.name?.trim() || autoName;
+    const isNameTaken = isUsed(className);
+
     const conflicts = useMemo(
         () =>
             isModalOpen
-                ? findScheduleConflicts(form.schedule, classes, editingClassId, form.name || "—")
+                ? findScheduleConflicts(form.schedule, classes, editingClassId, className)
                 : [],
-        [isModalOpen, form.schedule, form.name, classes, editingClassId]
+        [isModalOpen, form.schedule, className, classes, editingClassId]
     );
 
-    const nameMissing = form.name.trim() === "";
     const daysMissing = form.schedule.length === 0;
-    const canSave = !nameMissing && !daysMissing && !hasInvalidTime && conflicts.length === 0;
+    const canSave = !daysMissing && !hasInvalidTime && conflicts.length === 0;
 
     /** Ends before it starts, or overlaps another class: marked red right away. */
     const isWrongSlot = (slot: ScheduleItem) =>
@@ -222,7 +242,8 @@ export default function ClassesPageContent() {
         setEditingClassId(item.id);
         setShowErrors(false);
         setForm({
-            name: item.name,
+            // Still the name we gave it: keep it following the details
+            name: autoNames(item).includes(item.name) ? null : item.name,
             language: item.language,
             level: item.level,
             type: item.type,
@@ -269,7 +290,7 @@ export default function ClassesPageContent() {
         if (form.type === "private" && form.studentIds.length > 1) return;
 
         const details = {
-            name: form.name.trim(),
+            name: className,
             language: form.language,
             level: form.level,
             type: form.type,
@@ -477,26 +498,26 @@ export default function ClassesPageContent() {
                         <table className="w-full min-w-[850px] text-start">
                             <thead className="bg-mist text-xs text-slate-500">
                                 <tr>
-                                    <th className="px-5 py-4 text-start font-medium">{t("className")}</th>
-                                    <th className="px-5 py-4 text-start font-medium">{t("languageLevel")}</th>
-                                    <th className="px-5 py-4 text-start font-medium">{t("type")}</th>
-                                    <th className="px-5 py-4 text-start font-medium">{t("students")}</th>
-                                    <th className="px-5 py-4 text-start font-medium">{t("schedule")}</th>
-                                    <th className="px-5 py-4 text-start font-medium">{t("status")}</th>
-                                    <th className="px-5 py-4 text-end font-medium">{t("actions")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("className")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("languageLevel")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("type")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("students")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("schedule")}</th>
+                                    <th className="px-4 py-4 text-start font-medium">{t("status")}</th>
+                                    <th className="px-4 py-4 text-end font-medium">{t("actions")}</th>
                                 </tr>
                             </thead>
 
                             <tbody className="anim-stagger divide-y divide-line">
                                 {filteredClasses.map((item) => (
                                     <tr key={item.id} id={`class-${item.id}`} className="search-target scroll-mt-24 transition hover:bg-haze">
-                                        <td className="px-5 py-4">
+                                        <td className="px-4 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-navy">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft text-navy">
                                                     <BookOpen size={19} />
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-semibold text-navy">{item.name}</p>
+                                                    <p className="min-w-36 text-sm font-semibold leading-6 text-navy">{item.name}</p>
                                                     <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
                                                         <MapPin size={12} />
                                                         {t(item.location)}
@@ -505,15 +526,15 @@ export default function ClassesPageContent() {
                                             </div>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-4 py-4">
                                             <p className="text-sm text-slate-600">{item.language}</p>
                                             <LevelBadge level={item.level} className="mt-1" />
                                         </td>
 
-                                        <td className="px-5 py-4 text-sm text-slate-600">{t(item.type)}</td>
+                                        <td className="px-4 py-4 text-sm text-slate-600">{t(item.type)}</td>
 
-                                        <td className="px-5 py-4">
-                                            <div className="flex max-w-56 items-center gap-2 text-sm text-slate-600">
+                                        <td className="px-4 py-4">
+                                            <div className="flex max-w-48 items-center gap-2 text-sm text-slate-600">
                                                 <Users size={15} className="shrink-0 text-slate-400" />
                                                 <span className="truncate">
                                                     {item.studentIds.map(studentName).filter(Boolean).join("، ") || "—"}
@@ -521,14 +542,14 @@ export default function ClassesPageContent() {
                                             </div>
                                         </td>
 
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-2 text-sm text-slate-600">
-                                                <CalendarDays size={15} className="text-slate-400" />
+                                        <td className="px-4 py-4">
+                                            <div className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                                                <CalendarDays size={15} className="shrink-0 text-slate-400" />
                                                 {t("weeklySessions", { count: item.schedule.length })}
                                             </div>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-4 py-4">
                                             <span
                                                 className={`rounded-full px-3 py-1.5 text-xs font-medium ${item.status === "active"
                                                     ? "bg-emerald-50 text-emerald-700"
@@ -539,7 +560,7 @@ export default function ClassesPageContent() {
                                             </span>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-4 py-4">
                                             {renderActions(item)}
                                         </td>
                                     </tr>
@@ -576,18 +597,6 @@ export default function ClassesPageContent() {
                         </div>
 
                         <form onSubmit={handleSaveClass} noValidate className="space-y-5">
-                            <FormField label={t("className")} mark="required">
-                                <input
-                                    required
-                                    aria-invalid={showErrors && nameMissing}
-                                    value={form.name}
-                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                    placeholder={t("classNamePlaceholder")}
-                                    className="form-select"
-                                />
-                                <FieldError>{showErrors && nameMissing && t("nameRequired")}</FieldError>
-                            </FormField>
-
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <FormField label={t("language")} mark="required">
                                     <select
@@ -836,6 +845,43 @@ export default function ClassesPageContent() {
                                     ))}
                                 </div>
                             )}
+
+                            <div>
+                                <label htmlFor="class-name" className="mb-2 block text-sm font-medium text-navy">
+                                    {t("className")}
+                                </label>
+                                <input
+                                    id="class-name"
+                                    maxLength={100}
+                                    value={form.name ?? autoName}
+                                    placeholder={autoName}
+                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                    onBlur={() => {
+                                        // Left empty or unchanged: back to the automatic name
+                                        const typed = form.name?.trim();
+                                        if (typed === "" || typed === autoName) setForm({ ...form, name: null });
+                                    }}
+                                    className="form-select"
+                                />
+                                {form.name === null ? (
+                                    <p className="mt-1.5 text-xs text-slate-500">{t("autoNameHint")}</p>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setForm({ ...form, name: null })}
+                                        className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
+                                    >
+                                        <RotateCcw size={13} />
+                                        {t("useAutoName")}
+                                    </button>
+                                )}
+                                {isNameTaken && (
+                                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                                        <AlertTriangle size={14} className="shrink-0" />
+                                        {t("nameTaken")}
+                                    </p>
+                                )}
+                            </div>
 
                             {(hasInvalidTime || conflicts.length > 0) && (
                                 <div className="space-y-1.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">

@@ -13,6 +13,8 @@ export type Student = {
     email: string;
     language: string;
     level: string;
+    /** Price of one session in Toman, or null when not written down */
+    sessionFee: number | null;
     status: Status;
 };
 

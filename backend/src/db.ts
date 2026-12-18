@@ -207,6 +207,10 @@ const MIGRATIONS = [
         version TEXT NOT NULL
     );
     `,
+    // What one session costs this student, in Toman (NULL = not written down)
+    `
+    ALTER TABLE students ADD COLUMN session_fee INTEGER;
+    `,
 ];
 
 export function openDatabase(file: string): DB {

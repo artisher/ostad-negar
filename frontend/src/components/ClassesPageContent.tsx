@@ -34,6 +34,9 @@ import {
     AlertTriangle,
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
+import FieldError, { showFirstError } from "./FieldError";
+import LevelBadge from "./LevelBadge";
+import TimeSelect from "./TimeSelect";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 const weekDays = WEEK_DAYS_FROM_SATURDAY;
@@ -61,6 +64,13 @@ function sortSchedule(schedule: ScheduleItem[]) {
     );
 }
 
+/** The last time a class can end (see TimeSelect). */
+const LAST_TIME = 23 * 60 + 55;
+
+/** Minutes since midnight → "21:05". */
+const format = (minutes: number) =>
+    `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
 export default function ClassesPageContent() {
     const t = useTranslations("Classes");
     const locale = useLocale();
@@ -77,6 +87,8 @@ export default function ClassesPageContent() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [form, setForm] = useState(emptyForm);
     const [isSaving, setIsSaving] = useState(false);
+    // Red marks appear once the teacher has tried to save
+    const [showErrors, setShowErrors] = useState(false);
 
     // A student can be in several classes; inactive students are hidden
     // unless they are already in this class.
@@ -124,11 +136,19 @@ export default function ClassesPageContent() {
         [isModalOpen, form.schedule, form.name, classes, editingClassId]
     );
 
-    const canSave =
-        form.name.trim() !== "" &&
-        form.schedule.length > 0 &&
-        !hasInvalidTime &&
-        conflicts.length === 0;
+    const nameMissing = form.name.trim() === "";
+    const daysMissing = form.schedule.length === 0;
+    const canSave = !nameMissing && !daysMissing && !hasInvalidTime && conflicts.length === 0;
+
+    /** Ends before it starts, or overlaps another class: marked red right away. */
+    const isWrongSlot = (slot: ScheduleItem) =>
+        timeToMinutes(slot.end) <= timeToMinutes(slot.start) ||
+        conflicts.some(
+            (other) =>
+                other.day === slot.day &&
+                timeToMinutes(other.start) < timeToMinutes(slot.end) &&
+                timeToMinutes(slot.start) < timeToMinutes(other.end)
+        );
 
     function toggleDay(day: string) {
         setForm((prev) => {
@@ -148,14 +168,11 @@ export default function ClassesPageContent() {
         setForm((prev) => {
             const last = prev.schedule.filter((item) => item.day === day).at(-1);
             const startMinutes = last ? Math.min(timeToMinutes(last.end), 22 * 60) : 10 * 60;
-            const format = (minutes: number) =>
-                `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-
             return {
                 ...prev,
                 schedule: [
                     ...prev.schedule,
-                    { day, start: format(startMinutes), end: format(Math.min(startMinutes + 60, 23 * 60 + 59)) },
+                    { day, start: format(startMinutes), end: format(Math.min(startMinutes + 60, LAST_TIME)) },
                 ],
             };
         });
@@ -171,9 +188,16 @@ export default function ClassesPageContent() {
     function updateTime(index: number, field: "start" | "end", value: string) {
         setForm((prev) => ({
             ...prev,
-            schedule: prev.schedule.map((item, itemIndex) =>
-                itemIndex === index ? { ...item, [field]: value } : item
-            ),
+            schedule: prev.schedule.map((item, itemIndex) => {
+                if (itemIndex !== index) return item;
+                const next = { ...item, [field]: value };
+                const length = timeToMinutes(item.end) - timeToMinutes(item.start);
+                // Starting later than the old end: the end moves along, so the class stays as long
+                if (field === "start" && length > 0 && timeToMinutes(next.end) <= timeToMinutes(value)) {
+                    next.end = format(Math.min(timeToMinutes(value) + length, LAST_TIME));
+                }
+                return next;
+            }),
         }));
     }
 
@@ -190,11 +214,13 @@ export default function ClassesPageContent() {
     function openAddClass() {
         setEditingClassId(null);
         setForm(emptyForm);
+        setShowErrors(false);
         setIsModalOpen(true);
     }
 
     function openEditClass(item: TeachingClass) {
         setEditingClassId(item.id);
+        setShowErrors(false);
         setForm({
             name: item.name,
             language: item.language,
@@ -234,7 +260,12 @@ export default function ClassesPageContent() {
     async function handleSaveClass(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
-        if (!canSave || isSaving) return;
+        if (isSaving) return;
+        if (!canSave) {
+            setShowErrors(true);
+            showFirstError(e.currentTarget);
+            return;
+        }
         if (form.type === "private" && form.studentIds.length > 1) return;
 
         const details = {
@@ -293,7 +324,7 @@ export default function ClassesPageContent() {
                 >
                     <Power
                         size={17}
-                        className={item.status === "active" ? "text-emerald-600" : "text-slate-400"}
+                        className={item.status === "active" ? "text-emerald-600" : "text-red-600"}
                     />
                 </IconButton>
 
@@ -415,7 +446,7 @@ export default function ClassesPageContent() {
                                     >
                                         <span className="flex items-center gap-2">
                                             <span
-                                                className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.status === "active" ? "bg-emerald-500" : "bg-slate-300"}`}
+                                                className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.status === "active" ? "bg-emerald-500" : "bg-red-500"}`}
                                                 title={t(item.status)}
                                             />
                                             <span className="truncate text-sm font-bold text-navy">{item.name}</span>
@@ -476,9 +507,7 @@ export default function ClassesPageContent() {
 
                                         <td className="px-5 py-4">
                                             <p className="text-sm text-slate-600">{item.language}</p>
-                                            <span className="mt-1 inline-block rounded-md bg-canvas px-2 py-1 text-xs font-semibold text-navy">
-                                                {item.level}
-                                            </span>
+                                            <LevelBadge level={item.level} className="mt-1" />
                                         </td>
 
                                         <td className="px-5 py-4 text-sm text-slate-600">{t(item.type)}</td>
@@ -503,7 +532,7 @@ export default function ClassesPageContent() {
                                             <span
                                                 className={`rounded-full px-3 py-1.5 text-xs font-medium ${item.status === "active"
                                                     ? "bg-emerald-50 text-emerald-700"
-                                                    : "bg-slate-100 text-slate-500"
+                                                    : "bg-red-50 text-red-700"
                                                     }`}
                                             >
                                                 {t(item.status)}
@@ -546,15 +575,17 @@ export default function ClassesPageContent() {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveClass} className="space-y-5">
+                        <form onSubmit={handleSaveClass} noValidate className="space-y-5">
                             <FormField label={t("className")} mark="required">
                                 <input
                                     required
+                                    aria-invalid={showErrors && nameMissing}
                                     value={form.name}
                                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                                     placeholder={t("classNamePlaceholder")}
                                     className="form-select"
                                 />
+                                <FieldError>{showErrors && nameMissing && t("nameRequired")}</FieldError>
                             </FormField>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -720,8 +751,11 @@ export default function ClassesPageContent() {
                                                 type="button"
                                                 onClick={() => toggleDay(day)}
                                                 aria-pressed={selected}
+                                                data-invalid={showErrors && daysMissing}
                                                 className={`rounded-lg border px-2 py-3 text-xs font-medium transition ${selected
                                                     ? "border-navy bg-navy text-white"
+                                                    : showErrors && daysMissing
+                                                    ? "border-red-500 text-red-700 hover:bg-red-50"
                                                     : "border-line text-slate-600 hover:bg-slate-50"
                                                     }`}
                                             >
@@ -731,9 +765,12 @@ export default function ClassesPageContent() {
                                     })}
                                 </div>
 
-                                {form.schedule.length === 0 && (
-                                    <p className="mt-2 text-xs text-amber-600">{t("selectAtLeastOneDay")}</p>
-                                )}
+                                {daysMissing &&
+                                    (showErrors ? (
+                                        <FieldError>{t("selectAtLeastOneDay")}</FieldError>
+                                    ) : (
+                                        <p className="mt-2 text-xs text-slate-500">{t("selectAtLeastOneDay")}</p>
+                                    ))}
                             </div>
 
                             {scheduleByDay.length > 0 && (
@@ -759,24 +796,18 @@ export default function ClassesPageContent() {
                                                 {slots.map(({ item, index }) => (
                                                     <div key={index} className="flex items-end gap-3">
                                                         <div className="grid flex-1 grid-cols-2 gap-3">
-                                                            <FormField label={t("startTime")}>
-                                                                <input
-                                                                    type="time"
-                                                                    required
-                                                                    value={item.start}
-                                                                    onChange={(e) => updateTime(index, "start", e.target.value)}
-                                                                    className="form-select"
-                                                                />
-                                                            </FormField>
-                                                            <FormField label={t("endTime")}>
-                                                                <input
-                                                                    type="time"
-                                                                    required
-                                                                    value={item.end}
-                                                                    onChange={(e) => updateTime(index, "end", e.target.value)}
-                                                                    className="form-select"
-                                                                />
-                                                            </FormField>
+                                                            <TimeSelect
+                                                                label={t("startTime")}
+                                                                value={item.start}
+                                                                onChange={(value) => updateTime(index, "start", value)}
+                                                                invalid={isWrongSlot(item)}
+                                                            />
+                                                            <TimeSelect
+                                                                label={t("endTime")}
+                                                                value={item.end}
+                                                                onChange={(value) => updateTime(index, "end", value)}
+                                                                invalid={isWrongSlot(item)}
+                                                            />
                                                         </div>
                                                         {slots.length > 1 && (
                                                             <button
@@ -830,6 +861,13 @@ export default function ClassesPageContent() {
                                 </div>
                             )}
 
+                            {showErrors && !canSave && (
+                                <p role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
+                                    <AlertTriangle size={16} className="shrink-0" />
+                                    {t("fixErrors")}
+                                </p>
+                            )}
+
                             <div className="flex gap-3 pt-2">
                                 <button
                                     type="button"
@@ -840,7 +878,7 @@ export default function ClassesPageContent() {
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={!canSave || isSaving}
+                                    disabled={isSaving}
                                     className="flex-1 rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white hover:bg-navy-2 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     {editingClassId !== null ? t("updateClass") : t("saveClass")}

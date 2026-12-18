@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Phone, Mail, BookOpen, MapPin, Video, ExternalLink, UserRound, NotebookPen, Pin } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import LevelBadge from "./LevelBadge";
 import { useDigits } from "@/lib/digits";
 import { useAppData } from "@/lib/useAppData";
 import { loadLessons, parseLocalDate, toExternalUrl } from "@/lib/storage";
@@ -65,12 +66,12 @@ export default function StudentProfile({ studentId }: { studentId: string }) {
                     </div>
                     <div className="flex-1">
                         <h1 className="text-2xl font-bold text-navy">{student.name}</h1>
-                        <p className="mt-1 text-base text-slate-500">
-                            {student.language} · {student.level}
+                        <p className="mt-1 flex items-center gap-2 text-base text-slate-500">
+                            {student.language} <LevelBadge level={student.level} />
                         </p>
                     </div>
                     <span
-                        className={`rounded-full px-3 py-1.5 text-sm font-medium ${student.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
+                        className={`rounded-full px-3 py-1.5 text-sm font-medium ${student.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
                     >
                         {t(student.status)}
                     </span>

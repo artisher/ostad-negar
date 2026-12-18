@@ -23,7 +23,48 @@
   summary {
     cursor: pointer;
   }
+
+  /* Plain text shows the arrow, not the text cursor; only fields you can
+     type in get it. (Text can still be selected and copied.) */
+  body {
+    cursor: default;
+    caret-color: transparent;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: auto;
+  }
+  button,
+  nav,
+  label {
+    user-select: none;
+  }
 }
+
+/* A field the teacher must fill in or fix */
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: #EF4444;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.12);
+}
+
+/* One colour per level, the same everywhere (see LevelBadge) */
+.level-badge { background: rgb(100 116 139 / 0.15); color: #475569; }
+.level-badge[data-level="A1"] { background: rgb(239 68 68 / 0.14); color: #B91C1C; }
+.level-badge[data-level="A2"] { background: rgb(34 197 94 / 0.16); color: #15803D; }
+.level-badge[data-level="B1"] { background: rgb(14 165 233 / 0.16); color: #0369A1; }
+.level-badge[data-level="B2"] { background: rgb(139 92 246 / 0.16); color: #6D28D9; }
+.level-badge[data-level="C1"] { background: rgb(249 115 22 / 0.16); color: #C2410C; }
+.level-badge[data-level="C2"] { background: rgb(236 72 153 / 0.15); color: #BE185D; }
+html.dark .app-shell .level-badge { color: #CBD5E1; }
+html.dark .app-shell .level-badge[data-level="A1"] { color: #FCA5A5; }
+html.dark .app-shell .level-badge[data-level="A2"] { color: #86EFAC; }
+html.dark .app-shell .level-badge[data-level="B1"] { color: #7DD3FC; }
+html.dark .app-shell .level-badge[data-level="B2"] { color: #C4B5FD; }
+html.dark .app-shell .level-badge[data-level="C1"] { color: #FDBA74; }
+html.dark .app-shell .level-badge[data-level="C2"] { color: #F9A8D4; }
 
 @theme inline {
   --color-background: var(--background);

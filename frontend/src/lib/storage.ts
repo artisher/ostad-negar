@@ -71,6 +71,8 @@ export type User = {
     isAdmin?: boolean;
     /** Languages the teacher teaches (from TEACHING_LANGUAGES) */
     languages?: string[];
+    /** Version of the profile photo (see Avatar), or null without one */
+    photo?: string | null;
 };
 
 export type Subscription = {
@@ -85,6 +87,9 @@ export type PlanId = "1m" | "3m" | "6m";
 export type Plan = { id: PlanId; months: number; days: number; price: number };
 export type Payment = { id: number; plan: PlanId; price: number; refId: string | null; cardPan: string | null; paidAt: string };
 export type Billing = { plans: Plan[]; subscription: Subscription; payments: Payment[]; available: boolean };
+
+/** One session that will not be held. */
+export type Cancellation = { classId: number; date: string; start: string };
 
 /** One concrete occurrence of a class on a given date. */
 export type Session = {
@@ -183,6 +188,7 @@ type AppState = {
     classes: TeachingClass[];
     lessons: Lesson[];
     notes: Note[];
+    cancellations: Cancellation[];
 };
 
 type DataResponse = { data: Omit<AppState, "user" | "subscription"> };
@@ -196,7 +202,7 @@ function notify() {
     window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
 }
 
-const NO_DATA: DataResponse["data"] = { students: [], classes: [], lessons: [], notes: [] };
+const NO_DATA: DataResponse["data"] = { students: [], classes: [], lessons: [], notes: [], cancellations: [] };
 
 function setData(data: DataResponse["data"]) {
     if (!state) return;
@@ -492,6 +498,18 @@ export async function updateProfile(changes: { name?: string; languages?: string
     }
 }
 
+async function changePhoto(method: "PUT" | "DELETE", body?: { image: string }) {
+    const { user } = await api<{ user: User }>(method, "/me/photo", body);
+    if (state) {
+        state = { ...state, user };
+        notify();
+    }
+}
+
+/** Saves a photo made by preparePhoto. Throws ApiError. */
+export const savePhoto = (image: string) => changePhoto("PUT", { image });
+export const removePhoto = () => changePhoto("DELETE");
+
 /** Throws ApiError (e.g. "wrongPassword", "passwordTooShort") so the form can show it. */
 export async function changePassword(currentPassword: string, newPassword: string) {
     await api("POST", "/me/password", { currentPassword, newPassword });
@@ -552,6 +570,12 @@ export function saveLesson(
     report: { duration: number; topic: string; homework: string; lastPage: string }
 ) {
     return change("PUT", `/classes/${classId}/lessons/${date}`, report);
+}
+
+/** Cancels one session, or brings it back; the weekly schedule stays the same. */
+export function setSessionCancelled(session: Session, cancelled: boolean) {
+    const path = `/classes/${session.classId}/cancellations/${session.date}/${session.start}`;
+    return cancelled ? change("PUT", path, {}) : change("DELETE", path);
 }
 
 /** Shows a short green "done" message (a key from the "Toasts" messages). */
@@ -791,6 +815,23 @@ export function isSessionCompleted(session: Session) {
     return loadLessons(session.classId).some((lesson) => lesson.date === session.date);
 }
 
+export function isSessionCancelled(session: Session) {
+    return (
+        state?.cancellations.some(
+            (item) => item.classId === session.classId && item.date === session.date && item.start === session.start
+        ) ?? false
+    );
+}
+
+/** The report of the session before this date, to continue from. */
+export function previousLessonOf(classId: number, date: string): Lesson | null {
+    return (
+        loadLessons(classId)
+            .filter((lesson) => lesson.date < date)
+            .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null
+    );
+}
+
 /** Makes sure a meeting link opens as an external URL. */
 export function toExternalUrl(link: string) {
     const trimmed = link.trim();
@@ -801,7 +842,10 @@ export function toExternalUrl(link: string) {
 
 const SKIPPED_KEY = "ostadnegar-skipped-sessions";
 
-/** Sessions the teacher marked "not held"; kept in this browser only. */
+/**
+ * Sessions marked "not held" before sessions could be cancelled; that was
+ * kept in this browser only. New ones are cancelled on the server.
+ */
 export function loadSkippedSessions(): Set<string> {
     try {
         const value = JSON.parse(localStorage.getItem(SKIPPED_KEY) ?? "[]");
@@ -811,20 +855,9 @@ export function loadSkippedSessions(): Set<string> {
     }
 }
 
-export function skipSession(session: Session) {
-    const skipped = loadSkippedSessions();
-    skipped.add(`${session.classId}:${session.date}`);
-    try {
-        // Only the last few hundred matter: older sessions are never asked about
-        localStorage.setItem(SKIPPED_KEY, JSON.stringify([...skipped].slice(-300)));
-    } catch {
-        // nothing to do
-    }
-}
-
 /**
  * Past sessions (newest first) of the last `days` days that have no report,
- * leaving out days before the class was added and sessions marked "not held".
+ * leaving out days before the class was added and cancelled sessions.
  */
 export function getUnreportedSessions(classes: TeachingClass[], today: Date, skipped: Set<string>, days = 14) {
     const result: Session[] = [];
@@ -834,7 +867,7 @@ export function getUnreportedSessions(classes: TeachingClass[], today: Date, ski
             const added = classes.find((item) => item.id === session.classId)?.createdAt.slice(0, 10) ?? "";
             if (session.date < added) return;
             if (skipped.has(`${session.classId}:${session.date}`)) return;
-            if (isSessionCompleted(session)) return;
+            if (isSessionCompleted(session) || isSessionCancelled(session)) return;
             result.push(session);
         });
     }

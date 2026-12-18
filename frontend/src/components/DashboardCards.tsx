@@ -7,10 +7,13 @@ import {
     DAY_KEYS,
     getSessionsForDate,
     getUnreportedSessions,
+    isSessionCancelled,
     isSessionCompleted,
     loadSkippedSessions,
     parseLocalDate,
-    skipSession,
+    previousLessonOf,
+    setSessionCancelled,
+    showSuccess,
     timeToMinutes,
     toExternalUrl,
     type Session,
@@ -35,14 +38,15 @@ export function NextClassCard({ today }: { today: Date }) {
     const next = useMemo(() => {
         if (now === null) return null;
         // Today: the first session that is not over (or is over but has no report yet)
-        const todays = getSessionsForDate(classes, today);
+        // Cancelled sessions are passed over
+        const todays = getSessionsForDate(classes, today).filter((session) => !isSessionCancelled(session));
         const open = todays.find((session) => timeToMinutes(session.end) > now);
         if (open) return { session: open, day: 0 };
 
         // Otherwise the first class of the coming week
         for (let ahead = 1; ahead <= 7; ahead += 1) {
             const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ahead);
-            const first = getSessionsForDate(classes, date)[0];
+            const first = getSessionsForDate(classes, date).find((session) => !isSessionCancelled(session));
             if (first) return { session: first, day: ahead };
         }
         return null;
@@ -58,6 +62,7 @@ export function NextClassCard({ today }: { today: Date }) {
 
     const started = day === 0 && timeToMinutes(session.start) <= now;
     const done = isSessionCompleted(session);
+    const lastNote = previousLessonOf(session.classId, session.date)?.topic;
     const minutesLeft = timeToMinutes(session.start) - now;
     const names = item.studentIds
         .map((id) => students.find((student) => student.id === id)?.name)
@@ -104,6 +109,11 @@ export function NextClassCard({ today }: { today: Date }) {
                         <span dir="ltr">{localDigits(`${session.start} – ${session.end}`, locale)}</span>
                         {names && <> · {names}</>}
                     </p>
+                    {lastNote && (
+                        <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-6 text-white/80">
+                            <span className="font-semibold text-[#7FF0C4]">{t("lastTime")}:</span> {lastNote}
+                        </p>
+                    )}
                 </div>
 
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -170,7 +180,7 @@ export function UnreportedSessions({ today }: { today: Date }) {
     const t = useTranslations("Next");
     const locale = useLocale();
     const { classes, version } = useAppData();
-    const [skipped, setSkipped] = useState(loadSkippedSessions);
+    const [skipped] = useState(loadSkippedSessions);
     const [open, setOpen] = useState(false);
     const [report, setReport] = useState<Session | null>(null);
 
@@ -220,9 +230,8 @@ export function UnreportedSessions({ today }: { today: Date }) {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        skipSession(session);
-                                        setSkipped(loadSkippedSessions());
+                                    onClick={async () => {
+                                        if (await setSessionCancelled(session, true)) showSuccess("sessionCancelled");
                                     }}
                                     className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100"
                                 >

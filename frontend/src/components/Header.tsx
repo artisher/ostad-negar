@@ -5,20 +5,21 @@ import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { Bell, BookOpen, NotebookPen, Search, Menu, X, UserRound, Settings } from "lucide-react";
+import { Bell, BookOpen, NotebookPen, Search, Menu, X, UserRound } from "lucide-react";
 import Sidebar from "./Sidebar";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { Link } from "@/i18n/navigation";
 import { useDigits } from "@/lib/digits";
 import { useAppData, useToday } from "@/lib/useAppData";
-import { getSessionsForDate, isSessionCompleted } from "@/lib/storage";
+import Avatar from "./Avatar";
+import { getSessionsForDate, isSessionCancelled, isSessionCompleted } from "@/lib/storage";
 
 export default function Header() {
     const t = useTranslations("Header");
     const digits = useDigits();
     const shouldReduceMotion = useReducedMotion();
     const pathname = usePathname();
-    const { students, classes, notes, settings, version } = useAppData();
+    const { user, students, classes, notes, settings, version } = useAppData();
     const today = useToday();
 
     // The menu remembers the page it was opened on, so it closes by itself
@@ -82,7 +83,9 @@ export default function Header() {
     const unreported = useMemo(
         () =>
             today
-                ? getSessionsForDate(classes, today).filter((session) => !isSessionCompleted(session))
+                ? getSessionsForDate(classes, today).filter(
+                      (session) => !isSessionCompleted(session) && !isSessionCancelled(session)
+                  )
                 : [],
         // version changes whenever a lesson is saved
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -309,9 +312,7 @@ export default function Header() {
                         title={t("settingsLink")}
                         className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-mist"
                     >
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-soft text-sm font-bold text-navy">
-                            {settings.teacherName.trim() ? teacherName.charAt(0).toUpperCase() : <Settings size={17} />}
-                        </span>
+                        <Avatar user={user} className="h-10 w-10 text-sm" />
                         <span className="hidden text-start md:block">
                             <span className="block text-sm font-semibold text-navy">{teacherName}</span>
                             <span className="mt-0.5 block text-xs text-slate-400">{t("teacherAccount")}</span>

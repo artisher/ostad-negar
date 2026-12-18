@@ -20,6 +20,7 @@ import {
 import * as data from "./data.js";
 import * as billing from "./billing.js";
 import * as admin from "./admin.js";
+import * as photos from "./photo.js";
 import * as sms from "./sms.js";
 import {
     backupSchema,
@@ -36,12 +37,14 @@ import {
     newPasswordSchema,
     notePatchSchema,
     noteSchema,
+    photoSchema,
     profileSchema,
     registerSchema,
     resetPasswordSchema,
     sendCodeSchema,
     studentSchema,
     studentStatusSchema,
+    timeSchema,
 } from "./validation.js";
 
 class HttpError extends Error {
@@ -120,11 +123,14 @@ export function createApp(
     // Wrong codes: the per-code limit stops guessing one code; this stops
     // asking for many codes and guessing each a few times.
     const codeChecksByPhone = createRateLimiter(15, 60 * 60 * 1000);
+    const photosByUser = createRateLimiter(20, 60 * 60 * 1000);
     // Page crashes reported by browsers: enough to notice a bug, not to fill the log
     const errorReportsByIp = createRateLimiter(20, 60 * 60 * 1000);
 
     app.disable("x-powered-by");
     app.set("trust proxy", "loopback");
+    // Photos are small; a big one is refused before it is read in full
+    app.use("/api/me/photo", express.json({ limit: "450kb" }));
     app.use(express.json({ limit: "10mb" }));
     app.use(cookieParser());
 
@@ -159,6 +165,7 @@ export function createApp(
         name: user.name,
         isAdmin: isAdmin(user.phone),
         languages: languagesOf(user.id),
+        photo: photos.photoVersion(db, user.id),
     });
 
     // ---------- Auth ----------
@@ -368,6 +375,28 @@ export function createApp(
         res.json({ user: { ...publicUser(user), name } });
     });
 
+    router.get("/me/photo", auth, (req, res) => {
+        const photo = photos.getPhoto(db, (req as AuthedRequest).user.id);
+        if (!photo) throw new HttpError(404, "notFound");
+        // The address has the photo's version in it, so it can be kept
+        res.set("Cache-Control", "private, max-age=31536000, immutable");
+        res.set("X-Content-Type-Options", "nosniff");
+        res.type(photo.type).send(photo.data);
+    });
+    router.put("/me/photo", auth, (req, res) => {
+        const { user } = req as AuthedRequest;
+        const { image } = parse(photoSchema, req.body);
+        if (!photosByUser.hit(String(user.id))) throw new HttpError(429, "tooManyPhotos");
+        const problem = photos.savePhoto(db, user.id, image);
+        if (problem) throw new HttpError(problem === "photoTooLarge" ? 413 : 400, problem);
+        res.json({ user: publicUser(user) });
+    });
+    router.delete("/me/photo", auth, (req, res) => {
+        const { user } = req as AuthedRequest;
+        photos.deletePhoto(db, user.id);
+        res.json({ user: publicUser(user) });
+    });
+
     router.post("/me/password", auth, async (req, res) => {
         const { user, sessionToken } = req as AuthedRequest;
         const input = parse(changePasswordSchema, req.body);
@@ -449,6 +478,21 @@ export function createApp(
         data.saveLesson(db, userId(req), parseId(req.params.id), date, parse(lessonSchema, req.body));
         sendData(req, res);
     });
+    // Cancel one session (or bring it back)
+    const sessionOf = (req: Request) => ({
+        classId: parseId(req.params.id),
+        date: parse(dateSchema, req.params.date),
+        start: parse(timeSchema, req.params.start),
+    });
+    router.put("/classes/:id/cancellations/:date/:start", ...member, (req, res) => {
+        data.setCancelled(db, userId(req), sessionOf(req), true);
+        sendData(req, res);
+    });
+    router.delete("/classes/:id/cancellations/:date/:start", ...member, (req, res) => {
+        data.setCancelled(db, userId(req), sessionOf(req), false);
+        sendData(req, res);
+    });
+
     router.patch("/lessons/:id/homework", ...member, (req, res) => {
         const { homeworkStatus } = parse(homeworkSchema, req.body);
         data.setHomeworkStatus(db, userId(req), parseId(req.params.id), homeworkStatus);

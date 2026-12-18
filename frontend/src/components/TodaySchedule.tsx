@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, CalendarDays, CheckCircle2, CircleAlert, ClipboardCheck, MapPin, Video, ChevronLeft, Undo2 } from "lucide-react";
+import { Plus, CalendarDays, CalendarX2, CheckCircle2, CircleAlert, ClipboardCheck, MapPin, Video, ChevronLeft, Undo2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useAppData, useNowMinutes } from "@/lib/useAppData";
-import { getSessionsForDate, isSessionCompleted, timeToMinutes, type Session } from "@/lib/storage";
+import { getSessionsForDate, isSessionCancelled, isSessionCompleted, timeToMinutes, type Session } from "@/lib/storage";
+import { useCancelSession } from "@/lib/useCancelSession";
 import SessionDetailsModal from "./SessionDetailsModal";
 import QuickReport from "./QuickReport";
 import { localDigits } from "@/lib/site";
@@ -23,6 +24,8 @@ export default function TodaySchedule({
     onBackToToday: () => void;
 }) {
     const t = useTranslations("Schedule");
+    const tCancel = useTranslations("Cancel");
+    const { cancel, restore } = useCancelSession();
     const shouldReduceMotion = useReducedMotion();
     const { students, classes, isLoaded, version } = useAppData();
     const [openSession, setOpenSession] = useState<Session | null>(null);
@@ -47,6 +50,7 @@ export default function TodaySchedule({
                 ? getSessionsForDate(classes, selectedDate).map((session) => ({
                     session,
                     completed: isSessionCompleted(session),
+                    cancelled: isSessionCancelled(session),
                 }))
                 : [],
         // version changes whenever a lesson or class is saved
@@ -106,7 +110,7 @@ export default function TodaySchedule({
             ) : (
                 <div className="space-y-3">
                     <AnimatePresence mode="popLayout" initial={false}>
-                        {sessions.map(({ session, completed }) => {
+                        {sessions.map(({ session, completed, cancelled }) => {
                             const item = classes.find((c) => c.id === session.classId);
                             if (!item) return null;
 
@@ -118,8 +122,13 @@ export default function TodaySchedule({
                             // The class is over, but the teacher has not recorded it yet
                             const needsReport =
                                 !completed &&
+                                !cancelled &&
                                 canReport &&
                                 (!isToday || (now !== null && timeToMinutes(session.end) <= now));
+                            // Before it starts it can be cancelled; after that it can be marked as finished
+                            const started =
+                                canReport && (!isToday || (now !== null && timeToMinutes(session.start) <= now));
+                            const action = cancelled ? "restore" : completed ? null : started ? "finish" : "cancel";
 
                             return (
                                 <motion.div
@@ -128,7 +137,7 @@ export default function TodaySchedule({
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={shouldReduceMotion ? undefined : { opacity: 0 }}
                                     transition={{ duration: 0.2 }}
-                                    className={`flex w-full rounded-xl border bg-white transition hover:border-navy hover:bg-mist ${needsReport ? "border-amber-300" : "border-edge"} ${!completed && canReport ? "flex-col sm:flex-row sm:items-center sm:gap-2 sm:pe-3" : "items-center gap-2 pe-3"}`}
+                                    className={`flex w-full rounded-xl border bg-white transition hover:border-navy hover:bg-mist ${cancelled ? "border-red-200 !bg-red-50" : needsReport ? "border-amber-300" : "border-edge"} ${action ? "flex-col sm:flex-row sm:items-center sm:gap-2 sm:pe-3" : "items-center gap-2 pe-3"}`}
                                 >
                                 <button
                                     type="button"
@@ -137,17 +146,17 @@ export default function TodaySchedule({
                                 >
                                     {/* Time */}
                                     <div className="min-w-12 text-center sm:min-w-16" dir="ltr">
-                                        <p className="text-lg font-bold text-navy">{localDigits(session.start, locale)}</p>
+                                        <p className={`text-lg font-bold ${cancelled ? "text-slate-500 line-through" : "text-navy"}`}>{localDigits(session.start, locale)}</p>
                                         <p className="mt-0.5 text-sm text-slate-500">{localDigits(session.end, locale)}</p>
                                     </div>
 
                                     <div
-                                        className={`w-1 self-stretch rounded-full ${completed ? "bg-emerald-500" : needsReport ? "bg-amber-500" : "bg-navy"}`}
+                                        className={`w-1 self-stretch rounded-full ${cancelled ? "bg-red-500" : completed ? "bg-emerald-500" : needsReport ? "bg-amber-500" : "bg-navy"}`}
                                     />
 
                                     {/* Class information */}
                                     <div className="min-w-0 flex-1">
-                                        <h3 className="text-base font-bold text-navy">{item.name}</h3>
+                                        <h3 className={`text-base font-bold ${cancelled ? "text-slate-500 line-through" : "text-navy"}`}>{item.name}</h3>
                                         <p className="mt-1 truncate text-sm text-slate-600">{names}</p>
 
                                         <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
@@ -162,18 +171,19 @@ export default function TodaySchedule({
                                                 {t(item.location)}
                                             </span>
                                             <span
-                                                className={`flex items-center gap-1 rounded-md px-2 py-1 ${completed ? "bg-emerald-50 text-emerald-700" : needsReport ? "bg-amber-100 font-semibold text-amber-900" : "bg-blue-50 text-blue-700"}`}
+                                                className={`flex items-center gap-1 rounded-md px-2 py-1 ${cancelled ? "bg-red-600 font-bold text-[#FFFFFF]" : completed ? "bg-emerald-50 text-emerald-700" : needsReport ? "bg-amber-100 font-semibold text-amber-900" : "bg-blue-50 text-blue-700"}`}
                                             >
-                                                {completed && <CheckCircle2 size={12} className="anim-check" />}
+                                                {cancelled && <CalendarX2 size={12} />}
+                                                {completed && !cancelled && <CheckCircle2 size={12} className="anim-check" />}
                                                 {needsReport && <CircleAlert size={12} />}
-                                                {completed ? t("completed") : needsReport ? t("needsReport") : t("upcoming")}
+                                                {cancelled ? tCancel("cancelled") : completed ? t("completed") : needsReport ? t("needsReport") : t("upcoming")}
                                             </span>
                                         </div>
                                     </div>
 
                                 </button>
 
-                                {!completed && canReport ? (
+                                {action === "finish" ? (
                                     <button
                                         type="button"
                                         onClick={() => setReportSession(session)}
@@ -181,6 +191,17 @@ export default function TodaySchedule({
                                     >
                                         <ClipboardCheck size={18} />
                                         {t("finished")}
+                                    </button>
+                                ) : action ? (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            void (action === "cancel" ? cancel(session, item.name) : restore(session))
+                                        }
+                                        className={`mx-3 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold transition active:scale-95 sm:m-0 ${action === "cancel" ? "border-red-200 text-red-700 hover:bg-red-50" : "border-edge text-navy hover:border-navy"}`}
+                                    >
+                                        {action === "cancel" ? <CalendarX2 size={17} /> : <Undo2 size={17} />}
+                                        {tCancel(action === "cancel" ? "cancelShort" : "restore")}
                                     </button>
                                 ) : (
                                     <ChevronLeft size={20} className="shrink-0 text-slate-400 ltr:rotate-180" />

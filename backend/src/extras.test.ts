@@ -1,0 +1,129 @@
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { createApp } from "./app.js";
+import { openDatabase } from "./db.js";
+
+let server: Server;
+let base: string;
+let phoneCounter = 0;
+
+before(async () => {
+    server = createApp(openDatabase(":memory:"), { registerLimit: 1000 }).listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+});
+after(() => {
+    server.close();
+});
+
+async function teacher() {
+    let cookie = "";
+    const raw = (method: string, path: string, body?: unknown) =>
+        fetch(base + path, {
+            method,
+            headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), cookie },
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+    const call = async (method: string, path: string, body?: unknown) => {
+        const response = await raw(method, path, body);
+        const setCookie = response.headers.get("set-cookie");
+        if (setCookie) cookie = setCookie.split(";")[0];
+        return { status: response.status, json: await response.json() };
+    };
+    const phone = `0936${String(1000000 + phoneCounter++).slice(-7)}`;
+    assert.equal((await call("POST", "/auth/register", { name: "T", phone, password: "secret-pass" })).status, 201);
+    return { call, raw };
+}
+
+const sampleClass = {
+    name: "A1",
+    language: "English",
+    level: "A1",
+    type: "group",
+    location: "online",
+    schedule: [{ day: "monday", start: "18:00", end: "19:30" }],
+};
+
+describe("cancelling one session", () => {
+    test("cancel, bring back, and keep it in backups", async () => {
+        const { call } = await teacher();
+        const { json } = await call("POST", "/classes", sampleClass);
+        const path = `/classes/${json.id}/cancellations/2026-12-21/18:00`;
+
+        assert.deepEqual((await call("PUT", path, {})).json.data.cancellations, [
+            { classId: json.id, date: "2026-12-21", start: "18:00" },
+        ]);
+        // Twice is the same as once, and the weekly schedule is untouched
+        const again = await call("PUT", path, {});
+        assert.equal(again.json.data.cancellations.length, 1);
+        assert.equal(again.json.data.classes[0].schedule.length, 1);
+
+        const backup = (await call("GET", "/export")).json;
+        const restored = await call("POST", "/import", backup);
+        assert.equal(restored.json.data.cancellations.length, 1);
+        const newId = restored.json.data.classes[0].id;
+        assert.equal(restored.json.data.cancellations[0].classId, newId);
+
+        // A backup from before this existed still works
+        const { cancellations: _gone, ...old } = backup;
+        assert.equal((await call("POST", "/import", old)).status, 200);
+
+        const id = (await call("POST", "/classes", sampleClass)).json.id;
+        await call("PUT", `/classes/${id}/cancellations/2026-12-21/18:00`, {});
+        const back = await call("DELETE", `/classes/${id}/cancellations/2026-12-21/18:00`);
+        assert.equal(back.json.data.cancellations.length, 0);
+    });
+
+    test("only for your own classes, with a real date and time", async () => {
+        const one = await teacher();
+        const two = await teacher();
+        const { json } = await one.call("POST", "/classes", sampleClass);
+        assert.equal((await two.call("PUT", `/classes/${json.id}/cancellations/2026-12-21/18:00`, {})).status, 404);
+        assert.equal((await one.call("PUT", `/classes/${json.id}/cancellations/2026-12-21/25:00`, {})).status, 400);
+        assert.equal((await one.call("PUT", `/classes/${json.id}/cancellations/tomorrow/18:00`, {})).status, 400);
+    });
+});
+
+describe("profile photo", () => {
+    const jpeg = (bytes: number) => {
+        const data = Buffer.alloc(bytes, 1);
+        data.set([0xff, 0xd8, 0xff, 0xe0]);
+        return data;
+    };
+
+    test("save, show only to its owner, replace and remove", async () => {
+        const { call, raw } = await teacher();
+        const other = await teacher();
+        assert.equal((await call("GET", "/auth/me")).json.user.photo, null);
+
+        const image = jpeg(5000);
+        const saved = await call("PUT", "/me/photo", { image: image.toString("base64") });
+        assert.equal(saved.status, 200);
+        assert.ok(saved.json.user.photo);
+
+        const shown = await raw("GET", "/me/photo");
+        assert.equal(shown.headers.get("content-type"), "image/jpeg");
+        assert.ok(Buffer.from(await shown.arrayBuffer()).equals(image));
+        assert.equal((await other.call("GET", "/me/photo")).status, 404);
+        assert.equal((await fetch(`${base}/me/photo`)).status, 401);
+
+        assert.equal((await call("DELETE", "/me/photo")).json.user.photo, null);
+        assert.equal((await call("GET", "/me/photo")).status, 404);
+    });
+
+    test("big files and files that are not photos are refused", async () => {
+        const { call } = await teacher();
+        const send = (data: Buffer) => call("PUT", "/me/photo", { image: data.toString("base64") });
+
+        const large = await send(jpeg(201 * 1024));
+        assert.deepEqual([large.status, large.json.error], [413, "photoTooLarge"]);
+        // Far too big: stopped before the whole body is read
+        assert.equal((await send(jpeg(3 * 1024 * 1024))).status, 413);
+
+        const svg = await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>"));
+        assert.deepEqual([svg.status, svg.json.error], [400, "photoInvalid"]);
+        assert.equal((await call("GET", "/auth/me")).json.user.photo, null);
+    });
+});

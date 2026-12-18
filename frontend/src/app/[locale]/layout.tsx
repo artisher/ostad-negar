@@ -35,6 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
         twitter: { card: "summary_large_image", title, description, images: [image.url] },
         // Proves to enamad.ir that this site is ours (keep it: Enamad checks it again later)
         other: { enamad: "63907209" },
+        // Proves to Google Search Console that this site is ours (keep it, Google checks again)
+        verification: { google: "nYsaBh5nIKx79lnnQ1hxOa8V0ryxNyRbnruG-M5IOWg" },
     };
 }
 

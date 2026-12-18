@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, CalendarDays, Check, CheckCircle2, MapPin, Video, ChevronLeft, Undo2 } from "lucide-react";
+import { Plus, CalendarDays, CheckCircle2, CircleAlert, ClipboardCheck, MapPin, Video, ChevronLeft, Undo2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { useAppData } from "@/lib/useAppData";
-import { getSessionsForDate, isSessionCompleted, type Session } from "@/lib/storage";
+import { useAppData, useNowMinutes } from "@/lib/useAppData";
+import { getSessionsForDate, isSessionCompleted, timeToMinutes, type Session } from "@/lib/storage";
 import SessionDetailsModal from "./SessionDetailsModal";
 import QuickReport from "./QuickReport";
 import { localDigits } from "@/lib/site";
@@ -32,6 +32,7 @@ export default function TodaySchedule({
     const isToday = selectedDate.toDateString() === today.toDateString();
     // Only today's and past sessions can be reported
     const canReport = selectedDate <= today;
+    const now = useNowMinutes();
     const isPersian = locale === "fa";
 
     const dateLabel = new Intl.DateTimeFormat(isPersian ? "fa-IR-u-ca-persian" : "en-US", {
@@ -114,6 +115,12 @@ export default function TodaySchedule({
                                 .filter(Boolean)
                                 .join("، ");
 
+                            // The class is over, but the teacher has not recorded it yet
+                            const needsReport =
+                                !completed &&
+                                canReport &&
+                                (!isToday || (now !== null && timeToMinutes(session.end) <= now));
+
                             return (
                                 <motion.div
                                     key={session.key}
@@ -121,7 +128,7 @@ export default function TodaySchedule({
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={shouldReduceMotion ? undefined : { opacity: 0 }}
                                     transition={{ duration: 0.2 }}
-                                    className="flex w-full items-center gap-2 rounded-xl border border-edge bg-white pe-3 transition hover:border-navy hover:bg-mist"
+                                    className={`flex w-full rounded-xl border bg-white transition hover:border-navy hover:bg-mist ${needsReport ? "border-amber-300" : "border-edge"} ${!completed && canReport ? "flex-col sm:flex-row sm:items-center sm:gap-2 sm:pe-3" : "items-center gap-2 pe-3"}`}
                                 >
                                 <button
                                     type="button"
@@ -135,7 +142,7 @@ export default function TodaySchedule({
                                     </div>
 
                                     <div
-                                        className={`w-1 self-stretch rounded-full ${completed ? "bg-emerald-500" : "bg-navy"}`}
+                                        className={`w-1 self-stretch rounded-full ${completed ? "bg-emerald-500" : needsReport ? "bg-amber-500" : "bg-navy"}`}
                                     />
 
                                     {/* Class information */}
@@ -155,10 +162,11 @@ export default function TodaySchedule({
                                                 {t(item.location)}
                                             </span>
                                             <span
-                                                className={`flex items-center gap-1 rounded-md px-2 py-1 ${completed ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}
+                                                className={`flex items-center gap-1 rounded-md px-2 py-1 ${completed ? "bg-emerald-50 text-emerald-700" : needsReport ? "bg-amber-100 font-semibold text-amber-900" : "bg-blue-50 text-blue-700"}`}
                                             >
                                                 {completed && <CheckCircle2 size={12} className="anim-check" />}
-                                                {completed ? t("completed") : t("upcoming")}
+                                                {needsReport && <CircleAlert size={12} />}
+                                                {completed ? t("completed") : needsReport ? t("needsReport") : t("upcoming")}
                                             </span>
                                         </div>
                                     </div>
@@ -169,9 +177,9 @@ export default function TodaySchedule({
                                     <button
                                         type="button"
                                         onClick={() => setReportSession(session)}
-                                        className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-mint px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-mint-2 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm"
+                                        className={`mx-3 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-mint-2 hover:shadow-md active:scale-95 sm:m-0 ${needsReport ? "anim-glow" : ""}`}
                                     >
-                                        <Check size={18} />
+                                        <ClipboardCheck size={18} />
                                         {t("finished")}
                                     </button>
                                 ) : (

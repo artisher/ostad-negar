@@ -78,7 +78,8 @@
         "completed": "Completed",
         "upcoming": "Upcoming",
         "loading": "Loading...",
-        "finished": "Done",
+        "finished": "Mark as finished",
+        "needsReport": "Not marked as finished",
         "backToToday": "Back to today"
     },
     "Students": {
@@ -763,7 +764,7 @@
         "tomorrow": "tomorrow",
         "join": "Join class",
         "details": "Details",
-        "finished": "Class is over",
+        "finished": "Mark as finished",
         "reported": "Report saved",
         "nothingThisWeek": "No class has a day and time yet. Add one and your next class shows here.",
         "unreported": "{count, plural, one {# session} other {# sessions}} from the last two weeks have no report",

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertCircle, Check, ChevronDown, Clock3, ExternalLink, Info, Sparkles } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, ClipboardCheck, Clock3, ExternalLink, Info, Sparkles } from "lucide-react";
 import {
     DAY_KEYS,
     getSessionsForDate,
@@ -132,7 +132,7 @@ export function NextClassCard({ today }: { today: Date }) {
                             onClick={() => setReport(session)}
                             className="anim-glow flex w-full items-center justify-center gap-2 sm:w-auto rounded-xl bg-mint px-5 py-3 text-sm font-bold text-white hover:bg-mint-2"
                         >
-                            <Check size={18} />
+                            <ClipboardCheck size={18} />
                             {t("finished")}
                         </button>
                     )}

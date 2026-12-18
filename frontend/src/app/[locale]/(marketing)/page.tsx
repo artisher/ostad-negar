@@ -6,8 +6,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Reveal from "@/components/Reveal";
 import PricingSection from "@/components/PricingSection";
-import { alternatesOf } from "@/lib/metadata";
-import { localDigits } from "@/lib/site";
+import { SITE_URL, alternatesOf } from "@/lib/metadata";
+import { SITE, localDigits } from "@/lib/site";
 import {
     CalendarDays,
     Users,
@@ -81,6 +81,33 @@ export default async function LandingPage({
     };
     const plainLinks = { privacy: (chunks: string) => chunks, terms: (chunks: string) => chunks, contact: (chunks: string) => chunks };
 
+    // Tells search engines the name of this site, and the other ways people write it
+    const names = ["استادنگار", "استاد نگار", "OstadNegar", "Ostad Negar"];
+    const siteName = locale === "fa" ? "استادنگار" : "OstadNegar";
+    const brand = {
+        name: siteName,
+        alternateName: [...names.filter((name) => name !== siteName), SITE.domain],
+        url: `${SITE_URL}/`,
+    };
+    const brandData = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": `${SITE_URL}/#website`,
+                ...brand,
+                inLanguage: ["fa", "en"],
+                publisher: { "@id": `${SITE_URL}/#organization` },
+            },
+            {
+                "@type": "Organization",
+                "@id": `${SITE_URL}/#organization`,
+                ...brand,
+                logo: `${SITE_URL}/icons/icon-512.png`,
+            },
+        ],
+    };
+
     // Lets search engines show the questions and answers directly in results
     const faqData = {
         "@context": "https://schema.org",
@@ -94,6 +121,10 @@ export default async function LandingPage({
 
     return (
         <main className="min-h-screen bg-mist text-navy">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(brandData).replace(/</g, "\\u003c") }}
+            />
             <SiteHeader onHome />
 
             {/* Hero */}

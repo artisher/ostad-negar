@@ -25,8 +25,7 @@ import { setTheme, useTheme } from "@/lib/theme";
 import {
     ApiError,
     changePassword,
-    exportAllData,
-    getLocalDateString,
+    downloadBackupFile,
     importAllData,
     resetAllData,
     showSuccess,
@@ -103,13 +102,7 @@ export default function SettingsPageContent() {
     async function downloadBackup() {
         setIsBusy(true);
         try {
-            const blob = new Blob([await exportAllData()], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = `ostadnegar-backup-${getLocalDateString(new Date())}.json`;
-            link.click();
-            URL.revokeObjectURL(url);
+            await downloadBackupFile();
         } catch (error) {
             const code = error instanceof ApiError ? error.code : "serverError";
             setMessage({ text: tErrors.has(code) ? tErrors(code) : tErrors("serverError"), isError: true });

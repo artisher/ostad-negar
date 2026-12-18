@@ -10,7 +10,7 @@ export const SITE = {
     phoneDisplay: "0910 193 5794",
     email: "mostafaghr12345@gmail.com",
     /** Date the terms and privacy pages were last changed (YYYY-MM-DD) */
-    legalUpdated: "2026-12-07",
+    legalUpdated: "2026-12-18",
 };
 
 /** 0123 → ۰۱۲۳ for Persian pages. */

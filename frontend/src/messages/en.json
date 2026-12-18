@@ -385,7 +385,7 @@
         "stepsTitle": "Start in three steps",
         "stepsSubtitle": "Less than ten minutes to your first weekly schedule.",
         "step1Title": "Sign up",
-        "step1Text": "Create an account with your mobile number in a minute. The first 14 days are free.",
+        "step1Text": "Create an account with your mobile number in a minute. The first 7 days are free.",
         "step2Title": "Add your students and classes",
         "step2Text": "Enter each class's weekly times once; your calendar fills itself.",
         "step3Title": "One tap after each lesson",
@@ -394,7 +394,7 @@
         "faq": {
             "free": {
                 "q": "Do I have to pay to try it?",
-                "a": "No. The first 14 days are free and no bank card is needed. If it works for you, pick a plan."
+                "a": "No. The first 7 days are free and no bank card is needed. If it works for you, pick a plan."
             },
             "safe": {
                 "q": "Is my students' information safe?",
@@ -406,7 +406,7 @@
             },
             "expired": {
                 "q": "Is my data deleted when my subscription ends?",
-                "a": "No. Your data stays; you can still see it and download a backup. You only need to renew to make changes. Renewal is never automatic, so nothing is charged without you."
+                "a": "No, your data is not deleted. But until you renew you can't see or change it; you can only download a backup. Once you renew, everything is back as it was. Renewal is never automatic, so nothing is charged without you."
             },
             "groups": {
                 "q": "Does it work for group classes and several languages?",
@@ -418,7 +418,7 @@
             }
         },
         "ctaTitle": "Get your classes organized today",
-        "ctaText": "14 days free, no bank card, no automatic renewal.",
+        "ctaText": "7 days free, no bank card, no automatic renewal.",
         "ctaButton": "Start for free",
         "ctaLogin": "I have an account"
     },
@@ -489,7 +489,7 @@
         "loginTitle": "Welcome back",
         "loginSubtitle": "Log in to see your classes and students.",
         "registerTitle": "Create your account",
-        "registerSubtitle": "Free to start. Your data is saved safely on the server.",
+        "registerSubtitle": "You get 7 free days when you sign up. No bank card needed.",
         "name": "Your name",
         "namePlaceholder": "e.g. Matin Ahmadi",
         "phone": "Mobile number",
@@ -548,7 +548,7 @@
         "invalid": "Some of the information is not valid.",
         "tooLarge": "This file is too large.",
         "dismiss": "Dismiss",
-        "subscriptionRequired": "Your subscription has ended. Renew it on the My Subscription page to save changes.",
+        "subscriptionRequired": "Your subscription has ended. Renew it on the My Subscription page to keep working.",
         "paymentUnavailable": "Online payment is not available right now. Please try again later.",
         "paymentFailed": "Couldn't connect to Zarinpal. Please try again.",
         "daysRange": "Days must be between 1 and 365.",
@@ -569,11 +569,11 @@
     "Subscription": {
         "title": "My Subscription",
         "subtitle": "See your subscription and renew it with Zarinpal.",
-        "trialActive": "Your free trial is active",
+        "trialActive": "Your free days are active",
         "active": "Your subscription is active",
         "activeUntil": "Until {date} ({days} days left)",
         "expired": "Your subscription has ended",
-        "expiredText": "Your data is safe and you can still view it or download a backup, but you need a subscription to add or change anything.",
+        "expiredText": "Your data is safe, but you can't see it until you renew. You can still download a backup from Settings.",
         "choosePlan": "Choose a plan",
         "planName": "{months, plural, one {# month} other {# months}}",
         "price": "{amount} Toman",
@@ -591,9 +591,9 @@
         "result_paid": "Payment successful. Your subscription has been extended. Thank you!",
         "result_cancelled": "The payment was cancelled. No money was taken.",
         "result_failed": "The payment could not be confirmed. If money was taken, Zarinpal returns it within 72 hours.",
-        "bannerTrial": "{days, plural, one {# day} other {# days}} left in your free trial.",
+        "bannerTrial": "{days, plural, one {# free day} other {# free days}} left.",
         "bannerEnding": "{days, plural, one {# day} other {# days}} left in your subscription.",
-        "bannerExpired": "Your subscription has ended. You can only view your data; renew to keep working.",
+        "bannerExpired": "Your subscription has ended. Renew to see your data and keep working.",
         "renew": "Renew",
         "seePlans": "See plans"
     },
@@ -812,7 +812,7 @@
     "Meta": {
         "siteName": "OstadNegar",
         "homeTitle": "OstadNegar | The smart assistant for language teachers",
-        "description": "Keep your weekly schedule, students, lesson reports and homework in one tidy place, on your phone and computer. Try it free for 14 days.",
+        "description": "Keep your weekly schedule, students, lesson reports and homework in one tidy place, on your phone and computer. Try it free for 7 days.",
         "pages": {
             "login": "Log in",
             "register": "Sign up",
@@ -856,5 +856,14 @@
         "confirm": "Confirm",
         "delete": "Delete",
         "cancel": "Cancel"
+    },
+    "Expired": {
+        "title": "Your subscription has ended",
+        "giftTitle": "Your free days have ended",
+        "text": "Your students, classes and reports have not been deleted. Renew your subscription to see them and keep working.",
+        "renew": "Renew subscription",
+        "backup": "Download a backup",
+        "backupBusy": "Preparing...",
+        "backupHint": "The backup file has all your data. After renewing, you can restore it from Settings."
     }
 }

@@ -100,7 +100,7 @@ export function createApp(
     db: DB,
     {
         registerLimit = 10,
-        trialDays = 14,
+        trialDays = 7,
         gateway = null,
         appUrl = "http://localhost:3000",
         adminPhones = [],
@@ -392,8 +392,9 @@ export function createApp(
 
     const userId = (req: Request) => (req as AuthedRequest).user.id;
 
-    // Without a subscription (or trial) teachers can still see and export
-    // their data, but not change it.
+    // Without a subscription (or the free first days) teachers can't see or
+    // change their data. It stays saved: they can download a backup
+    // (/export), delete it, or renew to get everything back.
     const paid = (req: Request, _res: Response, next: NextFunction) => {
         if (!billing.getSubscription(db, userId(req)).active) {
             next(new HttpError(402, "subscriptionRequired"));
@@ -405,7 +406,7 @@ export function createApp(
     const sendData = (req: Request, res: Response, status = 200, extra: object = {}) =>
         res.status(status).json({ ...extra, data: data.getAllData(db, userId(req)) });
 
-    router.get("/data", auth, (req, res) => sendData(req, res));
+    router.get("/data", ...member, (req, res) => sendData(req, res));
 
     router.post("/students", ...member, (req, res) => {
         const id = data.createStudent(db, userId(req), parse(studentSchema, req.body));

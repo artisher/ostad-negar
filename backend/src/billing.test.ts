@@ -37,7 +37,7 @@ const APP_URL = "http://app.test";
 
 before(async () => {
     db = openDatabase(":memory:");
-    server = createApp(db, { registerLimit: 1000, trialDays: 14, gateway, appUrl: APP_URL }).listen(0);
+    server = createApp(db, { registerLimit: 1000, gateway, appUrl: APP_URL }).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 });
@@ -86,11 +86,11 @@ const expire = (userId: number) =>
 const daysLeft = (until: string) => Math.round((new Date(until).getTime() - Date.now()) / 86_400_000);
 
 describe("subscription", () => {
-    test("new accounts get a 14-day trial", async () => {
+    test("new accounts get 7 free days", async () => {
         const { call, subscription } = await teacher();
         assert.equal(subscription.active, true);
         assert.equal(subscription.trial, true);
-        assert.equal(daysLeft(subscription.until), 14);
+        assert.equal(daysLeft(subscription.until), 7);
 
         const billing = await call("GET", "/billing");
         assert.deepEqual(
@@ -104,7 +104,7 @@ describe("subscription", () => {
         assert.equal(billing.json.available, true);
     });
 
-    test("after it runs out, data can be read but not changed", async () => {
+    test("after it runs out, data is locked but can be backed up, and renewing brings it back", async () => {
         const { call, id } = await teacher();
         const created = await call("POST", "/students", { name: "Sara", language: "English", level: "A1" });
         assert.equal(created.status, 201);
@@ -115,8 +115,22 @@ describe("subscription", () => {
 
         assert.equal((await call("POST", "/students", { name: "Ali", language: "English", level: "A1" })).status, 402);
         assert.equal((await call("DELETE", `/students/${created.json.id}`)).status, 402);
+        const locked = await call("GET", "/data");
+        assert.equal(locked.status, 402);
+        assert.equal(locked.json.data, undefined);
+
+        // The backup still has everything, and paying is possible
+        const backup = await call("GET", "/export");
+        assert.equal(backup.status, 200);
+        assert.equal(backup.json.students.length, 1);
+        assert.equal((await call("POST", "/import", backup.json)).status, 402);
+        assert.equal((await call("GET", "/billing")).status, 200);
+
+        await call("POST", "/billing/checkout", { plan: "1m" });
+        const { authority } = fake.requests.at(-1)!;
+        fake.paid.add(authority);
+        await callback(authority, "OK");
         assert.equal((await call("GET", "/data")).json.data.students.length, 1);
-        assert.equal((await call("GET", "/export")).status, 200);
     });
 });
 
@@ -142,8 +156,8 @@ describe("paying with Zarinpal", () => {
         assert.equal(response.headers.get("location"), `${APP_URL}/en/subscription?payment=paid`);
 
         let billing = await call("GET", "/billing");
-        // 14 trial days left + 30 paid days
-        assert.equal(daysLeft(billing.json.subscription.until), 44);
+        // 7 free days left + 30 paid days
+        assert.equal(daysLeft(billing.json.subscription.until), 37);
         assert.equal(billing.json.subscription.trial, false);
         assert.equal(billing.json.payments.length, 1);
         assert.equal(billing.json.payments[0].price, 348_000);
@@ -154,7 +168,7 @@ describe("paying with Zarinpal", () => {
         await callback(authority, "OK");
         assert.equal(fake.verifyCalls, verifyCalls);
         billing = await call("GET", "/billing");
-        assert.equal(daysLeft(billing.json.subscription.until), 44);
+        assert.equal(daysLeft(billing.json.subscription.until), 37);
     });
 
     test("an expired account starts counting from today", async () => {
@@ -190,7 +204,7 @@ describe("paying with Zarinpal", () => {
         assert.equal(response.headers.get("location"), `${APP_URL}/fa/subscription?payment=failed`);
 
         const billing = await call("GET", "/billing");
-        assert.equal(daysLeft(billing.json.subscription.until), 14);
+        assert.equal(daysLeft(billing.json.subscription.until), 7);
         assert.equal(billing.json.payments.length, 0);
         assert.equal(billing.json.subscription.trial, true);
     });

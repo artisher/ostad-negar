@@ -121,6 +121,15 @@ export function useToday() {
     return useMemo(() => (key ? parseLocalDate(key) : null), [key]);
 }
 
+/** True once the given ISO time has passed by this device's clock (checked every minute). */
+export function useHasPassed(until: string | null) {
+    return useSyncExternalStore(
+        subscribeToDay,
+        () => until !== null && Date.parse(until) <= Date.now(),
+        () => false
+    );
+}
+
 // ---------- The time now ----------
 
 const getMinuteKey = () => Math.floor(Date.now() / 60_000);

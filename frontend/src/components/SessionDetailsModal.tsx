@@ -28,6 +28,7 @@ import {
 } from "@/lib/storage";
 import { useDigits } from "@/lib/digits";
 import { useAppData } from "@/lib/useAppData";
+import ModalPortal from "./ModalPortal";
 
 export default function SessionDetailsModal({
     session,
@@ -138,294 +139,296 @@ export default function SessionDetailsModal({
     const isOnline = teachingClass.location === "online";
 
     return (
-        <div
-            className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4"
-            onClick={onClose}
-        >
+        <ModalPortal>
             <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={teachingClass.name}
-                dir={isPersian ? "rtl" : "ltr"}
-                onClick={(event) => event.stopPropagation()}
-                className="anim-sheet max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6"
+                className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4"
+                onClick={onClose}
             >
-                {/* Title */}
-                <div className="mb-5 flex items-start justify-between gap-3">
-                    <div>
-                        <h2 className="text-xl font-bold text-navy">
-                            {teachingClass.name}
-                        </h2>
-                        <p className="mt-1 text-base text-slate-600">
-                            {dateLabel}
-                        </p>
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={teachingClass.name}
+                    dir={isPersian ? "rtl" : "ltr"}
+                    onClick={(event) => event.stopPropagation()}
+                    className="anim-sheet max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6"
+                >
+                    {/* Title */}
+                    <div className="mb-5 flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="text-xl font-bold text-navy">
+                                {teachingClass.name}
+                            </h2>
+                            <p className="mt-1 text-base text-slate-600">
+                                {dateLabel}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label={t("close")}
+                            className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100"
+                        >
+                            <X size={22} />
+                        </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label={t("close")}
-                        className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100"
-                    >
-                        <X size={22} />
-                    </button>
-                </div>
+                    {/* Time, level, type */}
+                    <div className="mb-4 grid grid-cols-2 gap-3">
+                        <InfoBox label={t("time")}>
+                            <span dir="ltr" className="flex items-center gap-2">
+                                <Clock3 size={17} />
+                                {digits(`${session.start} – ${session.end}`)}
+                            </span>
+                        </InfoBox>
 
-                {/* Time, level, type */}
-                <div className="mb-4 grid grid-cols-2 gap-3">
-                    <InfoBox label={t("time")}>
-                        <span dir="ltr" className="flex items-center gap-2">
-                            <Clock3 size={17} />
-                            {digits(`${session.start} – ${session.end}`)}
+                        <InfoBox label={t("level")}>
+                            {teachingClass.language} · {teachingClass.level}
+                        </InfoBox>
+                    </div>
+
+                    <div className="mb-4 flex flex-wrap gap-2 text-sm">
+                        <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700">
+                            {t(teachingClass.type)}
                         </span>
-                    </InfoBox>
-
-                    <InfoBox label={t("level")}>
-                        {teachingClass.language} · {teachingClass.level}
-                    </InfoBox>
-                </div>
-
-                <div className="mb-4 flex flex-wrap gap-2 text-sm">
-                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700">
-                        {t(teachingClass.type)}
-                    </span>
-                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700">
-                        {t(teachingClass.location)}
-                    </span>
-                </div>
-
-                {/* Where: meeting link or address */}
-                <div className="mb-4 rounded-xl border border-edge p-4">
-                    <p className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-                        {isOnline ? <Video size={17} /> : <MapPin size={17} />}
-                        {isOnline ? t("meetingLink") : t("address")}
-                    </p>
-
-                    {isOnline ? (
-                        teachingClass.meetingLink ? (
-                            <a
-                                href={toExternalUrl(teachingClass.meetingLink)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3.5 text-base font-bold text-white transition hover:bg-mint-2"
-                            >
-                                <ExternalLink size={19} />
-                                {t("joinClass")}
-                            </a>
-                        ) : (
-                            <p className="text-base text-slate-500">{t("noLink")}</p>
-                        )
-                    ) : (
-                        <p className="text-base leading-7 text-navy">
-                            {teachingClass.address || t("noAddress")}
-                        </p>
-                    )}
-                </div>
-
-                {/* Progress and homework */}
-                <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-edge p-4">
-                        <p className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-                            <BookOpen size={17} />
-                            {t("progress")}
-                        </p>
-                        {teachingClass.book && (
-                            <p className="text-sm text-slate-600">{teachingClass.book}</p>
-                        )}
-                        <p className="mt-1 text-lg font-bold text-navy">
-                            {lastPageTaught
-                                ? t("untilPage", { page: digits(lastPageTaught) })
-                                : t("noProgress")}
-                        </p>
+                        <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700">
+                            {t(teachingClass.location)}
+                        </span>
                     </div>
 
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                        <p className="mb-2 flex items-center gap-2 text-sm text-amber-800">
-                            <NotebookPen size={17} />
-                            {t("homeworkForThisSession")}
+                    {/* Where: meeting link or address */}
+                    <div className="mb-4 rounded-xl border border-edge p-4">
+                        <p className="mb-2 flex items-center gap-2 text-sm text-slate-500">
+                            {isOnline ? <Video size={17} /> : <MapPin size={17} />}
+                            {isOnline ? t("meetingLink") : t("address")}
                         </p>
-                        <p className="text-base leading-7 text-amber-950">
-                            {previousLesson?.homework || t("noHomework")}
+
+                        {isOnline ? (
+                            teachingClass.meetingLink ? (
+                                <a
+                                    href={toExternalUrl(teachingClass.meetingLink)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3.5 text-base font-bold text-white transition hover:bg-mint-2"
+                                >
+                                    <ExternalLink size={19} />
+                                    {t("joinClass")}
+                                </a>
+                            ) : (
+                                <p className="text-base text-slate-500">{t("noLink")}</p>
+                            )
+                        ) : (
+                            <p className="text-base leading-7 text-navy">
+                                {teachingClass.address || t("noAddress")}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Progress and homework */}
+                    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl border border-edge p-4">
+                            <p className="mb-2 flex items-center gap-2 text-sm text-slate-500">
+                                <BookOpen size={17} />
+                                {t("progress")}
+                            </p>
+                            {teachingClass.book && (
+                                <p className="text-sm text-slate-600">{teachingClass.book}</p>
+                            )}
+                            <p className="mt-1 text-lg font-bold text-navy">
+                                {lastPageTaught
+                                    ? t("untilPage", { page: digits(lastPageTaught) })
+                                    : t("noProgress")}
+                            </p>
+                        </div>
+
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                            <p className="mb-2 flex items-center gap-2 text-sm text-amber-800">
+                                <NotebookPen size={17} />
+                                {t("homeworkForThisSession")}
+                            </p>
+                            <p className="text-base leading-7 text-amber-950">
+                                {previousLesson?.homework || t("noHomework")}
+                            </p>
+                            {previousLesson?.homework && (
+                                <>
+                                    <p className="mt-1 text-xs text-amber-700">
+                                        {t("assignedOn", { date: formatDate(previousLesson.date) })}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            void setHomeworkStatus(
+                                                previousLesson.id,
+                                                previousLesson.homeworkStatus === "completed" ? "pending" : "completed"
+                                            )
+                                        }
+                                        aria-pressed={previousLesson.homeworkStatus === "completed"}
+                                        className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${previousLesson.homeworkStatus === "completed"
+                                            ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                                            : "border border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                                            }`}
+                                    >
+                                        <CheckCircle2 size={16} />
+                                        {previousLesson.homeworkStatus === "completed"
+                                            ? t("homeworkDone")
+                                            : t("markHomeworkDone")}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Students */}
+                    <div className="mb-5">
+                        <p className="mb-2 text-base font-bold text-navy">
+                            {teachingClass.type === "group"
+                                ? t("members", { count: members.length })
+                                : t("student")}
                         </p>
-                        {previousLesson?.homework && (
-                            <>
-                                <p className="mt-1 text-xs text-amber-700">
-                                    {t("assignedOn", { date: formatDate(previousLesson.date) })}
-                                </p>
+
+                        {members.length === 0 ? (
+                            <p className="text-sm text-slate-500">{t("noStudents")}</p>
+                        ) : (
+                            <div className="space-y-2">
+                                {members.map((student) => {
+                                    const isOpen = openStudentId === student.id;
+
+                                    return (
+                                        <div
+                                            key={student.id}
+                                            className="overflow-hidden rounded-xl border border-edge"
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setChosenStudentId(isOpen ? null : student.id)
+                                                }
+                                                aria-expanded={isOpen}
+                                                className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start hover:bg-slate-50"
+                                            >
+                                                <span className="flex items-center gap-3">
+                                                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-soft font-bold text-navy">
+                                                        {student.name.charAt(0)}
+                                                    </span>
+                                                    <span className="text-base font-semibold text-navy">
+                                                        {student.name}
+                                                    </span>
+                                                </span>
+                                                <ChevronDown
+                                                    size={20}
+                                                    className={`text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                                                />
+                                            </button>
+
+                                            {isOpen && (
+                                                <div className="space-y-2 border-t border-edge bg-mist px-4 py-3 text-base">
+                                                    <ContactRow
+                                                        icon={<Phone size={17} />}
+                                                        label={t("phone")}
+                                                        value={digits(student.phone)}
+                                                        href={student.phone ? `tel:${student.phone.replace(/\s/g, "")}` : undefined}
+                                                    />
+                                                    <ContactRow
+                                                        icon={<Mail size={17} />}
+                                                        label={t("email")}
+                                                        value={student.email}
+                                                        href={student.email ? `mailto:${student.email}` : undefined}
+                                                    />
+                                                    <p className="text-sm text-slate-500">
+                                                        {student.language} · {student.level}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Lesson report */}
+                    {showForm ? (
+                        <div className="space-y-4 rounded-xl border border-edge p-4">
+                            <h3 className="text-base font-bold text-navy">
+                                {t("lessonReport")}
+                            </h3>
+
+                            <Field label={t("lastPageInput")}>
+                                <input
+                                    autoFocus
+                                    value={lastPage}
+                                    onChange={(event) => setLastPage(event.target.value)}
+                                    inputMode="numeric"
+                                    placeholder={digits(40)}
+                                    className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
+                                />
+                            </Field>
+
+                            <Field label={t("nextHomework")}>
+                                <textarea
+                                    value={homework}
+                                    onChange={(event) => setHomework(event.target.value)}
+                                    rows={2}
+                                    placeholder={t("nextHomeworkPlaceholder")}
+                                    className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
+                                />
+                            </Field>
+
+                            <div className="flex gap-3">
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        void setHomeworkStatus(
-                                            previousLesson.id,
-                                            previousLesson.homeworkStatus === "completed" ? "pending" : "completed"
-                                        )
-                                    }
-                                    aria-pressed={previousLesson.homeworkStatus === "completed"}
-                                    className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${previousLesson.homeworkStatus === "completed"
-                                        ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                        : "border border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                                        }`}
+                                    onClick={() => setShowForm(false)}
+                                    className="flex-1 rounded-xl border border-edge py-3.5 text-base font-semibold text-slate-600 hover:bg-slate-50"
                                 >
-                                    <CheckCircle2 size={16} />
-                                    {previousLesson.homeworkStatus === "completed"
-                                        ? t("homeworkDone")
-                                        : t("markHomeworkDone")}
+                                    {t("cancel")}
                                 </button>
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                {/* Students */}
-                <div className="mb-5">
-                    <p className="mb-2 text-base font-bold text-navy">
-                        {teachingClass.type === "group"
-                            ? t("members", { count: members.length })
-                            : t("student")}
-                    </p>
-
-                    {members.length === 0 ? (
-                        <p className="text-sm text-slate-500">{t("noStudents")}</p>
-                    ) : (
-                        <div className="space-y-2">
-                            {members.map((student) => {
-                                const isOpen = openStudentId === student.id;
-
-                                return (
-                                    <div
-                                        key={student.id}
-                                        className="overflow-hidden rounded-xl border border-edge"
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setChosenStudentId(isOpen ? null : student.id)
-                                            }
-                                            aria-expanded={isOpen}
-                                            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start hover:bg-slate-50"
-                                        >
-                                            <span className="flex items-center gap-3">
-                                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-soft font-bold text-navy">
-                                                    {student.name.charAt(0)}
-                                                </span>
-                                                <span className="text-base font-semibold text-navy">
-                                                    {student.name}
-                                                </span>
-                                            </span>
-                                            <ChevronDown
-                                                size={20}
-                                                className={`text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                                            />
-                                        </button>
-
-                                        {isOpen && (
-                                            <div className="space-y-2 border-t border-edge bg-mist px-4 py-3 text-base">
-                                                <ContactRow
-                                                    icon={<Phone size={17} />}
-                                                    label={t("phone")}
-                                                    value={digits(student.phone)}
-                                                    href={student.phone ? `tel:${student.phone.replace(/\s/g, "")}` : undefined}
-                                                />
-                                                <ContactRow
-                                                    icon={<Mail size={17} />}
-                                                    label={t("email")}
-                                                    value={student.email}
-                                                    href={student.email ? `mailto:${student.email}` : undefined}
-                                                />
-                                                <p className="text-sm text-slate-500">
-                                                    {student.language} · {student.level}
-                                                </p>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                                <button
+                                    type="button"
+                                    onClick={saveReport}
+                                    disabled={isSaving}
+                                    className="flex-1 rounded-xl bg-navy py-3.5 text-base font-semibold text-white hover:bg-navy-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    {t("save")}
+                                </button>
+                            </div>
                         </div>
-                    )}
-                </div>
-
-                {/* Lesson report */}
-                {showForm ? (
-                    <div className="space-y-4 rounded-xl border border-edge p-4">
-                        <h3 className="text-base font-bold text-navy">
-                            {t("lessonReport")}
-                        </h3>
-
-                        <Field label={t("lastPageInput")}>
-                            <input
-                                autoFocus
-                                value={lastPage}
-                                onChange={(event) => setLastPage(event.target.value)}
-                                inputMode="numeric"
-                                placeholder={digits(40)}
-                                className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
-                            />
-                        </Field>
-
-                        <Field label={t("nextHomework")}>
-                            <textarea
-                                value={homework}
-                                onChange={(event) => setHomework(event.target.value)}
-                                rows={2}
-                                placeholder={t("nextHomeworkPlaceholder")}
-                                className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
-                            />
-                        </Field>
-
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowForm(false)}
-                                className="flex-1 rounded-xl border border-edge py-3.5 text-base font-semibold text-slate-600 hover:bg-slate-50"
-                            >
-                                {t("cancel")}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={saveReport}
-                                disabled={isSaving}
-                                className="flex-1 rounded-xl bg-navy py-3.5 text-base font-semibold text-white hover:bg-navy-2 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                {t("save")}
-                            </button>
-                        </div>
-                    </div>
-                ) : currentLesson ? (
-                    <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                        <p className="flex items-center gap-2 text-base font-bold text-emerald-800">
-                            <CheckCircle2 size={19} />
-                            {t("held")}
-                        </p>
-                        {currentLesson.topic && <ReportRow label={t("whatTaught")} value={currentLesson.topic} />}
-                        {currentLesson.lastPage && (
+                    ) : currentLesson ? (
+                        <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                            <p className="flex items-center gap-2 text-base font-bold text-emerald-800">
+                                <CheckCircle2 size={19} />
+                                {t("held")}
+                            </p>
+                            {currentLesson.topic && <ReportRow label={t("whatTaught")} value={currentLesson.topic} />}
+                            {currentLesson.lastPage && (
+                                <ReportRow
+                                    label={t("progress")}
+                                    value={t("untilPage", { page: digits(currentLesson.lastPage) })}
+                                />
+                            )}
                             <ReportRow
-                                label={t("progress")}
-                                value={t("untilPage", { page: digits(currentLesson.lastPage) })}
+                                label={t("nextHomework")}
+                                value={currentLesson.homework || t("noHomework")}
                             />
-                        )}
-                        <ReportRow
-                            label={t("nextHomework")}
-                            value={currentLesson.homework || t("noHomework")}
-                        />
+                            <button
+                                type="button"
+                                onClick={openForm}
+                                className="w-full rounded-xl border border-edge bg-white py-3.5 text-base font-semibold text-navy hover:bg-slate-50"
+                            >
+                                {t("editReport")}
+                            </button>
+                        </div>
+                    ) : (
                         <button
                             type="button"
                             onClick={openForm}
-                            className="w-full rounded-xl border border-edge bg-white py-3.5 text-base font-semibold text-navy hover:bg-slate-50"
+                            className="w-full rounded-xl bg-navy py-4 text-base font-bold text-white hover:bg-navy-2"
                         >
-                            {t("editReport")}
+                            {t("markHeld")}
                         </button>
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={openForm}
-                        className="w-full rounded-xl bg-navy py-4 text-base font-bold text-white hover:bg-navy-2"
-                    >
-                        {t("markHeld")}
-                    </button>
-                )}
+                    )}
+                </div>
             </div>
-        </div>
+        </ModalPortal>
     );
 }
 

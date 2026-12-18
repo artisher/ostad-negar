@@ -3,17 +3,35 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { RotateCw, WifiOff, ServerCrash } from "lucide-react";
-import { loadAll } from "@/lib/storage";
-import { useAppData } from "@/lib/useAppData";
+import { usePathname } from "@/i18n/navigation";
+import { loadAll, loadBilling } from "@/lib/storage";
+import ExpiredScreen from "./ExpiredScreen";
+import { useAppData, useHasPassed } from "@/lib/useAppData";
+
+/** Pages that still open after the subscription has ended. */
+export function opensWhenExpired(pathname: string) {
+    return ["/subscription", "/settings", "/admin"].some(
+        (path) => pathname === path || pathname.startsWith(`${path}/`)
+    );
+}
 
 /**
- * Shows the page, or, when the teacher's data could not be loaded (weak
+ * Shows the page, or, when the subscription has ended, a card to renew or
+ * download a backup, or, when the teacher's data could not be loaded (weak
  * internet, server down), a card with a "try again" button instead of a
  * page that keeps loading forever. Tries again by itself when the internet
  * comes back.
  */
 export default function DataGate({ children }: { children: React.ReactNode }) {
-    const { loadError } = useAppData();
+    const { loadError, subscription } = useAppData();
+    const pathname = usePathname();
+
+    // The subscription ran out while the app was open. The server decides,
+    // because this device's clock may be wrong.
+    const seemsOver = useHasPassed(subscription?.active ? subscription.until : null);
+    useEffect(() => {
+        if (seemsOver) loadBilling().catch(() => {});
+    }, [seemsOver]);
 
     useEffect(() => {
         if (!loadError) return;
@@ -22,6 +40,7 @@ export default function DataGate({ children }: { children: React.ReactNode }) {
         return () => window.removeEventListener("online", retry);
     }, [loadError]);
 
+    if (subscription && !subscription.active && !opensWhenExpired(pathname)) return <ExpiredScreen />;
     if (!loadError) return <>{children}</>;
     return <LoadErrorCard code={loadError} />;
 }

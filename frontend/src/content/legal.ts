@@ -34,11 +34,11 @@ export const TERMS: Record<Locale, LegalDocument> = {
                 title: "دورهٔ رایگان و اشتراک",
                 body: [
                     [
-                        "هر حساب تازه یک دورهٔ آزمایشی رایگان دارد (در حال حاضر ۱۴ روز).",
+                        "هر حساب تازه چند روز اشتراک هدیه می‌گیرد (در حال حاضر ۷ روز).",
                         "بعد از آن، برای ادامهٔ کار باید اشتراک ۱، ۳ یا ۶ ماهه بخری. قیمت‌ها در صفحهٔ اصلی سایت و صفحهٔ «اشتراک من» نوشته شده است.",
                         "اشتراک خودکار تمدید نمی‌شود و بدون اینکه خودت پرداخت کنی، هیچ مبلغی از حسابت کم نمی‌شود.",
                         "اگر پیش از تمام شدن اشتراک دوباره خرید کنی، روزهای جدید به روزهای باقی‌مانده اضافه می‌شود و چیزی از دست نمی‌دهی.",
-                        "وقتی اشتراک تمام شود، اطلاعاتت پاک نمی‌شود: می‌توانی آن‌ها را ببینی و از آن‌ها پشتیبان بگیری، ولی برای اضافه کردن یا تغییر دادن اطلاعات باید اشتراک را تمدید کنی.",
+                        "وقتی اشتراک یا روزهای هدیه تمام شود، اطلاعاتت پاک نمی‌شود، ولی تا تمدید نکنی نمی‌توانی آن‌ها را ببینی یا تغییر بدهی. در این مدت می‌توانی از همهٔ اطلاعاتت نسخهٔ پشتیبان بگیری و بعد از تمدید، همه‌چیز دوباره در دسترست است.",
                     ],
                 ],
             },
@@ -124,11 +124,11 @@ export const TERMS: Record<Locale, LegalDocument> = {
                 title: "Free trial and subscription",
                 body: [
                     [
-                        "Every new account starts with a free trial (currently 14 days).",
+                        "Every new account gets a few free days as a gift (currently 7 days).",
                         "After that, a 1, 3 or 6 month subscription is needed to keep working. Prices are shown on the home page and on the My Subscription page.",
                         "Subscriptions never renew automatically, and no money is taken unless you pay yourself.",
                         "If you buy again before your subscription ends, the new days are added to the days you have left, so nothing is lost.",
-                        "When a subscription ends, your data is not deleted: you can still see it and download a backup, but you need to renew to add or change anything.",
+                        "When a subscription ends, or your free days run out, your data is not deleted, but you can't see or change it until you renew. Meanwhile you can download a backup of all your data, and once you renew everything is available again.",
                     ],
                 ],
             },

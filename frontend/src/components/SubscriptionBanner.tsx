@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Clock } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
+import { opensWhenExpired } from "./DataGate";
 import { useAppData } from "@/lib/useAppData";
 
 /** Whole days left until `until` (0 once it has passed). */
@@ -23,6 +24,8 @@ export default function SubscriptionBanner() {
     if (subscription.active && days > 5) return null;
 
     const expired = !subscription.active;
+    // Other pages show the "subscription ended" card instead
+    if (expired && !opensWhenExpired(pathname)) return null;
     const count = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(days);
 
     return (

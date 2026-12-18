@@ -196,6 +196,8 @@ function notify() {
     window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
 }
 
+const NO_DATA: DataResponse["data"] = { students: [], classes: [], lessons: [], notes: [] };
+
 function setData(data: DataResponse["data"]) {
     if (!state) return;
     state = { ...state, ...data };
@@ -222,7 +224,11 @@ export function loadAll() {
 
     loading ??= Promise.all([
         api<{ user: User; subscription: Subscription }>("GET", "/auth/me"),
-        api<DataResponse>("GET", "/data"),
+        api<DataResponse>("GET", "/data").catch((error) => {
+            // The subscription has ended: the server keeps the data locked
+            if (error instanceof ApiError && error.status === 402) return { data: NO_DATA };
+            throw error;
+        }),
     ])
         .then(([me, response]) => {
             state = { user: me.user, subscription: me.subscription, ...response.data };
@@ -263,8 +269,7 @@ async function change<T extends DataResponse>(method: string, path: string, body
         const code = error instanceof ApiError ? error.reason : "serverError";
         // The subscription ran out while the app was open
         if (code === "subscriptionRequired" && state) {
-            state = { ...state, subscription: { ...state.subscription, active: false } };
-            notify();
+            setSubscription({ ...state.subscription, active: false });
         }
         window.dispatchEvent(new CustomEvent(ERROR_EVENT, { detail: code }));
         return null;
@@ -273,13 +278,22 @@ async function change<T extends DataResponse>(method: string, path: string, body
 
 // ---------- Subscription ----------
 
+/** Locks the app when the subscription has ended, and loads the data again after a renewal. */
+function setSubscription(subscription: Subscription) {
+    if (!state) return;
+    const renewed = subscription.active && !state.subscription.active;
+    state = { ...state, subscription, ...(subscription.active ? {} : NO_DATA) };
+    notify();
+    if (renewed) {
+        loading = null;
+        void loadAll();
+    }
+}
+
 /** Plans, subscription and past payments; also refreshes the subscription in the app. */
 export async function loadBilling() {
     const billing = await api<Billing>("GET", "/billing");
-    if (state) {
-        state = { ...state, subscription: billing.subscription };
-        notify();
-    }
+    setSubscription(billing.subscription);
     return billing;
 }
 
@@ -577,6 +591,17 @@ type Backup = {
 export async function exportAllData() {
     const backup = await api<object>("GET", "/export");
     return JSON.stringify(backup, null, 2);
+}
+
+/** Saves a backup of everything as a file on this device. */
+export async function downloadBackupFile() {
+    const blob = new Blob([await exportAllData()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ostadnegar-backup-${getLocalDateString(new Date())}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
 /** Replaces all data with a backup file (from this version or the old browser-only one). */

@@ -48,7 +48,7 @@ if (process.env.SMS_VERIFICATION === "true") {
 
 const db = openDatabase(databasePath);
 const app = createApp(db, {
-    trialDays: Number(process.env.TRIAL_DAYS ?? 14),
+    trialDays: Number(process.env.TRIAL_DAYS ?? 7),
     appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
     adminPhones,
     gateway: createZarinpal({ merchantId: merchantId || SANDBOX_MERCHANT_ID, sandbox }),

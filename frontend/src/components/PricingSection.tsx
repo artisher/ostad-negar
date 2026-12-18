@@ -26,7 +26,7 @@ export default function PricingSection() {
     const plans = data?.plans ?? [];
     const monthlyPrice = plans.find((plan) => plan.months === 1)?.price ?? 0;
     const longest = Math.max(0, ...plans.map((plan) => plan.months));
-    const trialDays = numberFormat.format(data?.trialDays ?? 14);
+    const trialDays = numberFormat.format(data?.trialDays ?? 7);
 
     return (
         <section id="pricing" className="border-t border-slate-200 bg-mist py-24">

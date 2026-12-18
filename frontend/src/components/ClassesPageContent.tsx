@@ -25,7 +25,9 @@ import {
     Plus,
     Search,
     BookOpen,
+    User,
     Users,
+    Video,
     CalendarDays,
     MapPin,
     X,
@@ -37,7 +39,9 @@ import {
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
+import ClassStudentPicker from "./ClassStudentPicker";
 import LevelBadge from "./LevelBadge";
+import Segmented from "./Segmented";
 import TimeSelect from "./TimeSelect";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
@@ -48,6 +52,8 @@ const emptyForm = {
     name: null as string | null,
     language: "English",
     level: "A1",
+    /** True once the teacher picked these; until then they follow the student */
+    subjectChosen: false,
     type: "private" as ClassType,
     location: "online" as ClassLocation,
     meetingLink: "",
@@ -173,12 +179,14 @@ export default function ClassesPageContent() {
     function toggleDay(day: string) {
         setForm((prev) => {
             const exists = prev.schedule.some((item) => item.day === day);
+            // Most classes are at the same time every day: start with the last one's
+            const { start, end } = prev.schedule.at(-1) ?? { start: "10:00", end: "11:00" };
 
             return {
                 ...prev,
                 schedule: exists
                     ? prev.schedule.filter((item) => item.day !== day)
-                    : [...prev.schedule, { day, start: "10:00", end: "11:00" }],
+                    : [...prev.schedule, { day, start, end }],
             };
         });
     }
@@ -246,6 +254,7 @@ export default function ClassesPageContent() {
             name: autoNames(item).includes(item.name) ? null : item.name,
             language: item.language,
             level: item.level,
+            subjectChosen: true,
             type: item.type,
             location: item.location,
             meetingLink: item.meetingLink,
@@ -270,9 +279,14 @@ export default function ClassesPageContent() {
                 return { ...prev, studentIds: prev.studentIds.filter((id) => id !== studentId) };
             }
 
+            // The class starts with the language and level of its (first) student
+            const student = students.find((item) => item.id === studentId);
+            const follows = !prev.subjectChosen && student && (prev.type === "private" || prev.studentIds.length === 0);
+
             // A private class has exactly one student
             return {
                 ...prev,
+                ...(follows ? { language: student.language, level: student.level } : {}),
                 studentIds: prev.type === "private" ? [studentId] : [...prev.studentIds, studentId],
             };
         });
@@ -574,14 +588,19 @@ export default function ClassesPageContent() {
 
             {/* Add / Edit Class Modal */}
             {isModalOpen && (
-                <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4">
-                    <div className="anim-pop my-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
-                        <div className="mb-6 flex items-center justify-between">
+                <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 sm:items-center sm:p-4">
+                    {/* The title and the buttons stay in view; only the middle scrolls */}
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="class-form-title"
+                        className="anim-sheet flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+                    >
+                        <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
                             <div>
-                                <h2 className="text-lg font-bold text-navy">
+                                <h2 id="class-form-title" className="text-lg font-bold text-navy">
                                     {editingClassId !== null ? t("editClass") : t("addClass")}
                                 </h2>
-                                <p className="mt-1 text-sm text-slate-500">{t("formSubtitle")}</p>
                                 <p className="mt-1 text-xs text-slate-400">
                                     <span className="text-red-500">*</span> {t("requiredLegend")}
                                 </p>
@@ -596,325 +615,291 @@ export default function ClassesPageContent() {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveClass} noValidate className="space-y-5">
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <FormField label={t("language")} mark="required">
-                                    <select
-                                        value={form.language}
-                                        onChange={(e) => setForm({ ...form, language: e.target.value })}
-                                        className="form-select"
-                                    >
-                                        {LANGUAGES.map((language) => (
-                                            <option key={language}>{language}</option>
-                                        ))}
-                                    </select>
-                                </FormField>
-
-                                <FormField label={t("level")} mark="required">
-                                    <select
-                                        value={form.level}
-                                        onChange={(e) => setForm({ ...form, level: e.target.value })}
-                                        className="form-select"
-                                    >
-                                        {LEVELS.map((level) => (
-                                            <option key={level}>{level}</option>
-                                        ))}
-                                    </select>
-                                </FormField>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <FormField label={t("type")} mark="required">
-                                    <select
+                        <form onSubmit={handleSaveClass} noValidate className="flex min-h-0 flex-1 flex-col">
+                            <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+                                <FormStep number={num(1)} title={t("stepWho")}>
+                                    <Segmented
+                                        label={t("type")}
                                         value={form.type}
-                                        onChange={(e) => {
-                                            const type = e.target.value as ClassType;
+                                        onChange={(type) =>
                                             setForm((prev) => ({
                                                 ...prev,
                                                 type,
                                                 studentIds: type === "private" ? prev.studentIds.slice(0, 1) : prev.studentIds,
-                                            }));
+                                            }))
+                                        }
+                                        options={[
+                                            { value: "private", label: t("private"), icon: <User size={16} /> },
+                                            { value: "group", label: t("group"), icon: <Users size={16} /> },
+                                        ]}
+                                    />
+                                    <div>
+                                        <p className="mb-2 text-sm font-medium text-navy">
+                                            <FieldLabel label={t(form.type === "private" ? "oneStudent" : "studentName")} mark="optional" />
+                                        </p>
+                                        <ClassStudentPicker
+                                            students={availableStudents}
+                                            classes={classes}
+                                            classId={editingClassId}
+                                            type={form.type}
+                                            selectedIds={form.studentIds}
+                                            onToggle={toggleStudent}
+                                        />
+                                    </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <FormField label={t("language")} mark="required">
+                                        <select
+                                            value={form.language}
+                                            onChange={(e) => setForm({ ...form, language: e.target.value, subjectChosen: true })}
+                                            className="form-select"
+                                        >
+                                            {LANGUAGES.map((language) => (
+                                                <option key={language}>{language}</option>
+                                            ))}
+                                        </select>
+                                    </FormField>
+
+                                    <FormField label={t("level")} mark="required">
+                                        <select
+                                            value={form.level}
+                                            onChange={(e) => setForm({ ...form, level: e.target.value, subjectChosen: true })}
+                                            className="form-select"
+                                        >
+                                            {LEVELS.map((level) => (
+                                                <option key={level}>{level}</option>
+                                            ))}
+                                        </select>
+                                    </FormField>
+                                </div>
+                                </FormStep>
+
+                                <FormStep number={num(2)} title={t("stepWhen")}>
+                                    <div>
+                                        <p className="mb-2 text-sm font-medium text-navy">
+                                            <FieldLabel label={t("weeklyDays")} mark="required" />
+                                        </p>
+                                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                                        {weekDays.map((day) => {
+                                            const selected = form.schedule.some((item) => item.day === day);
+
+                                            return (
+                                                <button
+                                                    key={day}
+                                                    type="button"
+                                                    onClick={() => toggleDay(day)}
+                                                    aria-pressed={selected}
+                                                    data-invalid={showErrors && daysMissing}
+                                                    className={`rounded-lg border px-1 py-3 text-xs font-medium transition ${selected
+                                                        ? "border-navy bg-navy text-white"
+                                                        : showErrors && daysMissing
+                                                        ? "border-red-500 text-red-700 hover:bg-red-50"
+                                                        : "border-line text-slate-600 hover:bg-slate-50"
+                                                        }`}
+                                                >
+                                                    {tWeek(day)}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {daysMissing &&
+                                        (showErrors ? (
+                                            <FieldError>{t("selectAtLeastOneDay")}</FieldError>
+                                        ) : (
+                                            <p className="mt-2 text-xs text-slate-500">{t("selectAtLeastOneDay")}</p>
+                                        ))}
+                                    </div>
+                                {scheduleByDay.length > 0 && (
+                                    <div className="space-y-3">
+                                        {scheduleByDay.map(({ day, slots }) => (
+                                            <div key={day} className="rounded-xl border border-line p-3 sm:p-4">
+                                                <div className="mb-3 flex items-center justify-between">
+                                                    <span className="text-sm font-semibold text-navy">
+                                                        {tWeek(day)}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleDay(day)}
+                                                        className="text-xs text-red-500 hover:text-red-700"
+                                                    >
+                                                        {t("removeDay")}
+                                                    </button>
+                                                </div>
+
+                                                <div className="space-y-3">
+                                                    {slots.map(({ item, index }) => (
+                                                        <div key={index} className="flex items-end gap-3">
+                                                            <div className="grid flex-1 grid-cols-2 gap-3">
+                                                                <TimeSelect
+                                                                    label={t("startTime")}
+                                                                    value={item.start}
+                                                                    onChange={(value) => updateTime(index, "start", value)}
+                                                                    invalid={isWrongSlot(item)}
+                                                                />
+                                                                <TimeSelect
+                                                                    label={t("endTime")}
+                                                                    value={item.end}
+                                                                    onChange={(value) => updateTime(index, "end", value)}
+                                                                    invalid={isWrongSlot(item)}
+                                                                />
+                                                            </div>
+                                                            {slots.length > 1 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeTime(index)}
+                                                                    aria-label={t("removeTime")}
+                                                                    title={t("removeTime")}
+                                                                    className="mb-1 rounded-lg p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                                                >
+                                                                    <X size={18} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => addTime(day)}
+                                                    className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
+                                                >
+                                                    <Plus size={14} />
+                                                    {t("addTime")}
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                {(hasInvalidTime || conflicts.length > 0) && (
+                                    <div className="space-y-1.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                                        {hasInvalidTime && (
+                                            <p className="flex items-start gap-2">
+                                                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                                                {t("invalidTime")}
+                                            </p>
+                                        )}
+                                        {conflicts.map((conflict, index) => (
+                                            <p key={index} className="flex items-start gap-2">
+                                                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                                                <span>
+                                                    {t("conflict", {
+                                                        className: conflict.className,
+                                                        day: tWeek(conflict.day),
+                                                        start: localDigits(conflict.start, locale),
+                                                        end: localDigits(conflict.end, locale),
+                                                    })}
+                                                </span>
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+                                </FormStep>
+
+                                <FormStep number={num(3)} title={t("stepWhere")}>
+                                    <Segmented
+                                        label={t("location")}
+                                        value={form.location}
+                                        onChange={(location) => setForm((prev) => ({ ...prev, location }))}
+                                        options={[
+                                            { value: "online", label: t("online"), icon: <Video size={16} /> },
+                                            { value: "inPerson", label: t("inPerson"), icon: <MapPin size={16} /> },
+                                        ]}
+                                    />
+                                {form.location === "online" ? (
+                                    <FormField label={t("meetingLink")} mark="optional">
+                                        <input
+                                            type="text"
+                                            inputMode="url"
+                                            dir="ltr"
+                                            value={form.meetingLink}
+                                            onChange={(e) => setForm({ ...form, meetingLink: e.target.value })}
+                                            placeholder="https://meet.google.com/..."
+                                            className="form-select"
+                                        />
+                                        <p className="mt-1.5 text-xs text-slate-500">{t("meetingLinkHint")}</p>
+                                    </FormField>
+                                ) : (
+                                    <FormField label={t("address")} mark="optional">
+                                        <textarea
+                                            rows={2}
+                                            value={form.address}
+                                            onChange={(e) => setForm({ ...form, address: e.target.value })}
+                                            placeholder={t("addressPlaceholder")}
+                                            className="form-select"
+                                        />
+                                    </FormField>
+                                )}
+                                </FormStep>
+
+                                <FormStep number={num(4)} title={t("stepName")}>
+                                <div>
+                                    <label htmlFor="class-name" className="mb-2 block text-sm font-medium text-navy">
+                                        {t("className")}
+                                    </label>
+                                    <input
+                                        id="class-name"
+                                        maxLength={100}
+                                        value={form.name ?? autoName}
+                                        placeholder={autoName}
+                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                        onBlur={() => {
+                                            // Left empty or unchanged: back to the automatic name
+                                            const typed = form.name?.trim();
+                                            if (typed === "" || typed === autoName) setForm({ ...form, name: null });
                                         }}
                                         className="form-select"
-                                    >
-                                        <option value="private">{t("private")}</option>
-                                        <option value="group">{t("group")}</option>
-                                    </select>
-                                </FormField>
-
-                                <FormField label={t("location")} mark="required">
-                                    <select
-                                        value={form.location}
-                                        onChange={(e) => setForm({ ...form, location: e.target.value as ClassLocation })}
-                                        className="form-select"
-                                    >
-                                        <option value="online">{t("online")}</option>
-                                        <option value="inPerson">{t("inPerson")}</option>
-                                    </select>
-                                </FormField>
-                            </div>
-
-                            {form.location === "online" ? (
-                                <FormField label={t("meetingLink")} mark="optional">
-                                    <input
-                                        type="text"
-                                        inputMode="url"
-                                        dir="ltr"
-                                        value={form.meetingLink}
-                                        onChange={(e) => setForm({ ...form, meetingLink: e.target.value })}
-                                        placeholder="https://meet.google.com/..."
-                                        className="form-select"
                                     />
-                                    <p className="mt-1.5 text-xs text-slate-500">{t("meetingLinkHint")}</p>
-                                </FormField>
-                            ) : (
-                                <FormField label={t("address")} mark="optional">
-                                    <textarea
-                                        rows={2}
-                                        value={form.address}
-                                        onChange={(e) => setForm({ ...form, address: e.target.value })}
-                                        placeholder={t("addressPlaceholder")}
-                                        className="form-select"
-                                    />
-                                </FormField>
-                            )}
-
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                <div className="sm:col-span-2">
-                                    <FormField label={t("book")} mark="optional">
+                                    {form.name === null ? (
+                                        <p className="mt-1.5 text-xs text-slate-500">{t("autoNameHint")}</p>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setForm({ ...form, name: null })}
+                                            className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
+                                        >
+                                            <RotateCcw size={13} />
+                                            {t("useAutoName")}
+                                        </button>
+                                    )}
+                                    {isNameTaken && (
+                                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                                            <AlertTriangle size={14} className="shrink-0" />
+                                            {t("nameTaken")}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <div className="sm:col-span-2">
+                                        <FormField label={t("book")} mark="optional">
+                                            <input
+                                                value={form.book}
+                                                onChange={(e) => setForm({ ...form, book: e.target.value })}
+                                                placeholder={t("bookPlaceholder")}
+                                                className="form-select"
+                                            />
+                                        </FormField>
+                                    </div>
+                                    <FormField label={t("lastPage")} mark="optional">
                                         <input
-                                            value={form.book}
-                                            onChange={(e) => setForm({ ...form, book: e.target.value })}
-                                            placeholder={t("bookPlaceholder")}
+                                            inputMode="numeric"
+                                            value={form.lastPage}
+                                            onChange={(e) => setForm({ ...form, lastPage: e.target.value })}
+                                            placeholder={localDigits("40", locale)}
                                             className="form-select"
                                         />
                                     </FormField>
                                 </div>
-                                <FormField label={t("lastPage")} mark="optional">
-                                    <input
-                                        inputMode="numeric"
-                                        value={form.lastPage}
-                                        onChange={(e) => setForm({ ...form, lastPage: e.target.value })}
-                                        placeholder={localDigits("40", locale)}
-                                        className="form-select"
-                                    />
-                                </FormField>
+                                </FormStep>
                             </div>
 
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-navy">
-                                    <FieldLabel label={t("studentName")} mark="optional" />
-                                </label>
-                                {form.type === "private" && (
-                                    <p className="mb-2 text-xs text-slate-500">{t("privateHint")}</p>
-                                )}
-
-                                {availableStudents.length === 0 ? (
-                                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">
-                                        {t("noAvailableStudents")}
-                                    </p>
-                                ) : (
-                                    <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-line p-3">
-                                        {availableStudents.map((student) => (
-                                            <label
-                                                key={student.id}
-                                                className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-slate-50"
-                                            >
-                                                <input
-                                                    type={form.type === "private" ? "radio" : "checkbox"}
-                                                    name="class-students"
-                                                    checked={form.studentIds.includes(student.id)}
-                                                    onChange={() => toggleStudent(student.id)}
-                                                    onClick={() => {
-                                                        // Let a chosen radio be unselected again
-                                                        if (form.type === "private" && form.studentIds.includes(student.id)) {
-                                                            toggleStudent(student.id);
-                                                        }
-                                                    }}
-                                                    className="h-4 w-4 accent-navy"
-                                                />
-                                                <div className="flex-1">
-                                                    <p className="text-sm font-semibold text-navy">{student.name}</p>
-                                                    <p className="mt-1 text-xs text-slate-400">
-                                                        {student.language} · {student.level}
-                                                    </p>
-                                                </div>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div>
-                                <label className="mb-3 block text-sm font-medium text-navy">
-                                    <FieldLabel label={t("weeklyDays")} mark="required" />
-                                </label>
-
-                                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                                    {weekDays.map((day) => {
-                                        const selected = form.schedule.some((item) => item.day === day);
-
-                                        return (
-                                            <button
-                                                key={day}
-                                                type="button"
-                                                onClick={() => toggleDay(day)}
-                                                aria-pressed={selected}
-                                                data-invalid={showErrors && daysMissing}
-                                                className={`rounded-lg border px-2 py-3 text-xs font-medium transition ${selected
-                                                    ? "border-navy bg-navy text-white"
-                                                    : showErrors && daysMissing
-                                                    ? "border-red-500 text-red-700 hover:bg-red-50"
-                                                    : "border-line text-slate-600 hover:bg-slate-50"
-                                                    }`}
-                                            >
-                                                {t(`weekdays.${day}`)}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                {daysMissing &&
-                                    (showErrors ? (
-                                        <FieldError>{t("selectAtLeastOneDay")}</FieldError>
-                                    ) : (
-                                        <p className="mt-2 text-xs text-slate-500">{t("selectAtLeastOneDay")}</p>
-                                    ))}
-                            </div>
-
-                            {scheduleByDay.length > 0 && (
-                                <div className="space-y-3">
-                                    <h3 className="text-sm font-semibold text-navy">{t("schedule")}</h3>
-
-                                    {scheduleByDay.map(({ day, slots }) => (
-                                        <div key={day} className="rounded-xl border border-line p-4">
-                                            <div className="mb-3 flex items-center justify-between">
-                                                <span className="text-sm font-semibold text-navy">
-                                                    {t(`weekdays.${day}`)}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleDay(day)}
-                                                    className="text-xs text-red-500 hover:text-red-700"
-                                                >
-                                                    {t("removeDay")}
-                                                </button>
-                                            </div>
-
-                                            <div className="space-y-3">
-                                                {slots.map(({ item, index }) => (
-                                                    <div key={index} className="flex items-end gap-3">
-                                                        <div className="grid flex-1 grid-cols-2 gap-3">
-                                                            <TimeSelect
-                                                                label={t("startTime")}
-                                                                value={item.start}
-                                                                onChange={(value) => updateTime(index, "start", value)}
-                                                                invalid={isWrongSlot(item)}
-                                                            />
-                                                            <TimeSelect
-                                                                label={t("endTime")}
-                                                                value={item.end}
-                                                                onChange={(value) => updateTime(index, "end", value)}
-                                                                invalid={isWrongSlot(item)}
-                                                            />
-                                                        </div>
-                                                        {slots.length > 1 && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => removeTime(index)}
-                                                                aria-label={t("removeTime")}
-                                                                title={t("removeTime")}
-                                                                className="mb-1 rounded-lg p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                                            >
-                                                                <X size={18} />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => addTime(day)}
-                                                className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
-                                            >
-                                                <Plus size={14} />
-                                                {t("addTime")}
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            <div>
-                                <label htmlFor="class-name" className="mb-2 block text-sm font-medium text-navy">
-                                    {t("className")}
-                                </label>
-                                <input
-                                    id="class-name"
-                                    maxLength={100}
-                                    value={form.name ?? autoName}
-                                    placeholder={autoName}
-                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                    onBlur={() => {
-                                        // Left empty or unchanged: back to the automatic name
-                                        const typed = form.name?.trim();
-                                        if (typed === "" || typed === autoName) setForm({ ...form, name: null });
-                                    }}
-                                    className="form-select"
-                                />
-                                {form.name === null ? (
-                                    <p className="mt-1.5 text-xs text-slate-500">{t("autoNameHint")}</p>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setForm({ ...form, name: null })}
-                                        className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
-                                    >
-                                        <RotateCcw size={13} />
-                                        {t("useAutoName")}
-                                    </button>
-                                )}
-                                {isNameTaken && (
-                                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                                        <AlertTriangle size={14} className="shrink-0" />
-                                        {t("nameTaken")}
-                                    </p>
-                                )}
-                            </div>
-
-                            {(hasInvalidTime || conflicts.length > 0) && (
-                                <div className="space-y-1.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                                    {hasInvalidTime && (
-                                        <p className="flex items-start gap-2">
-                                            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                                            {t("invalidTime")}
-                                        </p>
-                                    )}
-                                    {conflicts.map((conflict, index) => (
-                                        <p key={index} className="flex items-start gap-2">
-                                            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                                            <span>
-                                                {t("conflict", {
-                                                    className: conflict.className,
-                                                    day: t(`weekdays.${conflict.day}`),
-                                                    start: localDigits(conflict.start, locale),
-                                                    end: localDigits(conflict.end, locale),
-                                                })}
-                                            </span>
-                                        </p>
-                                    ))}
-                                </div>
-                            )}
-
+                            <div className="space-y-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
                             {showErrors && !canSave && (
                                 <p role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
                                     <AlertTriangle size={16} className="shrink-0" />
                                     {t("fixErrors")}
                                 </p>
                             )}
-
-                            <div className="flex gap-3 pt-2">
+                            <div className="flex gap-3">
                                 <button
                                     type="button"
                                     onClick={closeClassModal}
@@ -929,6 +914,7 @@ export default function ClassesPageContent() {
                                 >
                                     {editingClassId !== null ? t("updateClass") : t("saveClass")}
                                 </button>
+                            </div>
                             </div>
                         </form>
                     </div>
@@ -962,6 +948,19 @@ function IconButton({
     );
 }
 
+
+/** One numbered part of the form. */
+function FormStep({ number, title, children }: { number: string; title: string; children: React.ReactNode }) {
+    return (
+        <section className="space-y-4">
+            <h3 className="flex items-center gap-2.5 text-base font-bold text-navy">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-soft text-sm">{number}</span>
+                {title}
+            </h3>
+            {children}
+        </section>
+    );
+}
 
 /** A labelled field; `mark` adds a red * (must fill) or a grey "(optional)". */
 function FormField({

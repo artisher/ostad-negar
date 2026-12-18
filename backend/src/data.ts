@@ -11,6 +11,8 @@ export type Student = {
     email: string;
     language: string;
     level: string;
+    /** Price of one session in Toman, or null when not written down */
+    sessionFee: number | null;
     status: "active" | "inactive";
 };
 
@@ -71,7 +73,7 @@ export class InvalidError extends Error {}
 export function listStudents(db: DB, userId: number): Student[] {
     return db
         .prepare(
-            `SELECT id, name, phone, email, language, level, status
+            `SELECT id, name, phone, email, language, level, session_fee AS sessionFee, status
              FROM students WHERE user_id = ? ORDER BY id DESC`
         )
         .all(userId) as Student[];
@@ -177,19 +179,41 @@ function requireClass(db: DB, userId: number, classId: number) {
 export function createStudent(db: DB, userId: number, input: StudentInput) {
     const result = db
         .prepare(
-            `INSERT INTO students (user_id, name, phone, email, language, level, status)
-             VALUES (?, ?, ?, ?, ?, ?, 'active')`
+            `INSERT INTO students (user_id, name, phone, email, language, level, session_fee, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'active')`
         )
-        .run(userId, input.name, input.phone, input.email, input.language, input.level);
+        .run(userId, input.name, input.phone, input.email, input.language, input.level, input.sessionFee);
     return Number(result.lastInsertRowid);
 }
 
 export function updateStudent(db: DB, userId: number, studentId: number, input: StudentInput) {
-    requireStudent(db, userId, studentId);
-    db.prepare(
-        `UPDATE students SET name = ?, phone = ?, email = ?, language = ?, level = ?
-         WHERE id = ? AND user_id = ?`
-    ).run(input.name, input.phone, input.email, input.language, input.level, studentId, userId);
+    const before = db.prepare("SELECT name FROM students WHERE id = ? AND user_id = ?").get(studentId, userId) as
+        | { name: string }
+        | undefined;
+    if (!before) throw new NotFoundError("student");
+
+    db.transaction(() => {
+        db.prepare(
+            `UPDATE students SET name = ?, phone = ?, email = ?, language = ?, level = ?, session_fee = ?
+             WHERE id = ? AND user_id = ?`
+        ).run(input.name, input.phone, input.email, input.language, input.level, input.sessionFee, studentId, userId);
+
+        // Private classes named after them ("Sara · English B2") get the new name too
+        if (before.name !== input.name) {
+            const prefix = `${before.name} · `;
+            const classes = db
+                .prepare(
+                    `SELECT c.id, c.name FROM classes c JOIN class_students cs ON cs.class_id = c.id
+                     WHERE cs.student_id = ? AND c.user_id = ? AND c.type = 'private'`
+                )
+                .all(studentId, userId) as { id: number; name: string }[];
+            const rename = db.prepare("UPDATE classes SET name = ? WHERE id = ?");
+            for (const item of classes) {
+                if (!item.name.startsWith(prefix)) continue;
+                rename.run(`${input.name} · ${item.name.slice(prefix.length)}`.slice(0, 100).trim(), item.id);
+            }
+        }
+    })();
 }
 
 /** An inactive student no longer attends, so they also leave their classes. */
@@ -432,8 +456,8 @@ export function importBackup(db: DB, userId: number, backup: Backup) {
 
         const studentIds = new Map<number, number>();
         const addStudent = db.prepare(
-            `INSERT INTO students (user_id, name, phone, email, language, level, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`
+            `INSERT INTO students (user_id, name, phone, email, language, level, session_fee, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
         );
         // Oldest first, so the newest ends up on top like before
         [...backup.students].reverse().forEach((student) => {
@@ -444,6 +468,7 @@ export function importBackup(db: DB, userId: number, backup: Backup) {
                 student.email,
                 student.language,
                 student.level,
+                student.sessionFee,
                 student.status
             );
             studentIds.set(student.id, Number(result.lastInsertRowid));

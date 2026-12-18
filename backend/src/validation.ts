@@ -96,12 +96,16 @@ export const changePasswordSchema = z.object({
     newPassword: password,
 });
 
+/** Price of one session in Toman; optional. */
+const sessionFee = z.number().int().min(0).max(1_000_000_000).nullable().default(null);
+
 export const studentSchema = z.object({
     name,
     phone: z.string().trim().max(30).default(""),
     email: z.union([z.literal(""), z.email().max(200)]).default(""),
     language: shortText.min(1),
     level: shortText.min(1),
+    sessionFee,
 });
 export const studentStatusSchema = z.object({ status });
 
@@ -163,6 +167,7 @@ export const backupSchema = z.object({
                 email: z.string().max(200).default(""),
                 language: shortText.default("English"),
                 level: shortText.default("A1"),
+                sessionFee,
                 status: status.default("active"),
             })
         )

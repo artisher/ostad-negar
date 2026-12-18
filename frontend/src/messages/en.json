@@ -83,6 +83,8 @@
         "backToToday": "Back to today"
     },
     "Students": {
+        "sessionFee": "Price per session",
+        "toman": "Toman",
         "title": "Student Management",
         "subtitle": "Manage your students and their learning information.",
         "addStudent": "Add Student",
@@ -130,6 +132,8 @@
         "fixErrors": "The student was not saved. Fix the items in red above."
     },
     "StudentProfile": {
+        "sessionFee": "Price per session",
+        "feeAmount": "{amount} Toman",
         "notFound": "Student not found",
         "backToStudents": "Back to Students",
         "active": "Active",
@@ -218,7 +222,6 @@
         "inPerson": "In Person",
         "weeklySessions": "{count} sessions per week",
         "formSubtitle": "Enter the information for your new class.",
-        "classNamePlaceholder": "e.g. English Conversation",
         "language": "Language",
         "level": "Level",
         "studentName": "Students",
@@ -264,8 +267,12 @@
         "requiredLegend": "means required; everything else is optional.",
         "hour": "hour",
         "minute": "minute",
-        "nameRequired": "Enter the class name.",
-        "fixErrors": "The class was not saved. Fix the items in red above."
+        "fixErrors": "The class was not saved. Fix the items in red above.",
+        "autoGroup": "Group {subject}",
+        "autoPrivate": "Private class {subject}",
+        "autoNameHint": "We write the name for you; change it if you like.",
+        "useAutoName": "Use the automatic name",
+        "nameTaken": "Another class has the same name."
     },
     "CalendarPage": {
         "title": "Weekly Calendar",

@@ -9,7 +9,7 @@ import ModalPortal from "./ModalPortal";
 import { localDigits } from "@/lib/site";
 
 /**
- * The quick "class is over" form: only the page reached and the homework.
+ * The quick "class is over" form: the page reached, the homework and an optional note.
  * The page starts at where the class was last time, so often one tap is enough.
  */
 export default function QuickReport({ session, onClose }: { session: Session; onClose: () => void }) {
@@ -23,6 +23,7 @@ export default function QuickReport({ session, onClose }: { session: Session; on
         localDigits(current?.lastPage || lastPageOf(session.classId, session.date), locale)
     );
     const [homework, setHomework] = useState(current?.homework ?? "");
+    const [note, setNote] = useState(current?.topic ?? "");
     const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
@@ -47,7 +48,7 @@ export default function QuickReport({ session, onClose }: { session: Session; on
         setIsSaving(true);
         const saved = await saveLesson(session.classId, session.date, {
             duration: getDuration(session.start, session.end),
-            topic: current?.topic ?? "",
+            topic: note.trim(),
             homework: homework.trim(),
             // Persian digits typed on a phone keyboard are saved as 0-9
             lastPage: lastPage.trim().replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))),
@@ -71,7 +72,7 @@ export default function QuickReport({ session, onClose }: { session: Session; on
                     aria-label={t("quickTitle", { name: teachingClass.name })}
                     onSubmit={save}
                     onClick={(event) => event.stopPropagation()}
-                    className="anim-sheet w-full max-w-md space-y-4 rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6"
+                    className="anim-sheet max-h-[92vh] w-full max-w-md overflow-y-auto space-y-4 rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6"
                 >
                     <div className="flex items-start justify-between gap-3">
                         <div>
@@ -114,6 +115,21 @@ export default function QuickReport({ session, onClose }: { session: Session; on
                             placeholder={t("nextHomeworkPlaceholder")}
                             className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
                         />
+                    </label>
+
+                    <label className="block">
+                        <span className="mb-2 block text-sm font-medium text-navy">
+                            {t("sessionNote")} <span className="font-normal text-slate-400">{t("optional")}</span>
+                        </span>
+                        <textarea
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
+                            rows={2}
+                            maxLength={2000}
+                            placeholder={t("sessionNotePlaceholder")}
+                            className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
+                        />
+                        <span className="mt-1 block text-xs text-slate-500">{t("sessionNoteHint")}</span>
                     </label>
 
                     <button

@@ -121,7 +121,13 @@
         "classes": "کلاس‌ها",
         "optional": "(اختیاری)",
         "requiredLegend": "یعنی پر کردنش لازم است؛ بقیه اختیاری‌اند.",
-        "confirmDeactivateButton": "غیرفعال کن"
+        "confirmDeactivateButton": "غیرفعال کن",
+        "row": "ردیف",
+        "nameRequired": "نام دانشجو را بنویس.",
+        "phoneRequired": "شماره تماس را بنویس.",
+        "phoneInvalid": "این شماره درست نیست. مثلاً ۰۹۱۲۳۴۵۶۷۸۹",
+        "emailInvalid": "این ایمیل درست نیست. مثلاً name@example.com",
+        "fixErrors": "دانشجو ثبت نشد. موردهای قرمز بالا را درست کن."
     },
     "StudentProfile": {
         "notFound": "دانشجو پیدا نشد",
@@ -255,7 +261,11 @@
         "conflict": "با کلاس «{className}» تداخل دارد ({day} {start}–{end}).",
         "privateHint": "کلاس خصوصی فقط یک دانشجو دارد.",
         "optional": "(اختیاری)",
-        "requiredLegend": "یعنی پر کردنش لازم است؛ بقیه اختیاری‌اند."
+        "requiredLegend": "یعنی پر کردنش لازم است؛ بقیه اختیاری‌اند.",
+        "hour": "ساعت",
+        "minute": "دقیقه",
+        "nameRequired": "نام کلاس را بنویس.",
+        "fixErrors": "کلاس ثبت نشد. موردهای قرمز بالا را درست کن."
     },
     "CalendarPage": {
         "title": "تقویم هفتگی",
@@ -321,7 +331,11 @@
         "markHomeworkPending": "علامت انجام‌نشده",
         "quickTitle": "گزارش {name}",
         "quickSave": "ثبت و تمام",
-        "optional": "(اختیاری)"
+        "optional": "(اختیاری)",
+        "sessionNote": "یادداشت این جلسه",
+        "sessionNotePlaceholder": "مثلاً گرامر: حال کامل",
+        "sessionNoteHint": "جلسهٔ بعد نشانت می‌دهیم تا یادت بیاید کجا بودید.",
+        "lastSessionNote": "یادداشت جلسهٔ قبل"
     },
     "Common": {
         "brand": "استادنگار",
@@ -484,7 +498,13 @@
         "teachingLanguages": "زبان‌هایی که تدریس می‌کنی",
         "teachingLanguagesHint": "جملهٔ روزِ داشبورد به همین زبان‌ها نوشته می‌شود.",
         "importConfirmButton": "بازیابی کن",
-        "resetConfirmButton": "همه را پاک کن"
+        "resetConfirmButton": "همه را پاک کن",
+        "photo": "عکس پروفایل",
+        "photoHint": "هر عکسی تا ۱۰ مگابایت. خودمان کوچکش می‌کنیم.",
+        "photoChoose": "انتخاب عکس",
+        "photoChange": "عوض کردن عکس",
+        "photoRemove": "حذف عکس",
+        "photoSaving": "در حال ذخیره..."
     },
     "Auth": {
         "loginTitle": "خوش برگشتی",
@@ -565,7 +585,11 @@
         "smsUnavailable": "ارسال پیامک فعلاً در دسترس نیست. کمی بعد امتحان کن یا با پشتیبانی تماس بگیر.",
         "smsFailed": "پیامک فرستاده نشد. چند لحظه بعد دوباره امتحان کن.",
         "smsIranOnly": "بازیابی با پیامک فقط برای شماره‌های ایران است.",
-        "languagesRequired": "حداقل یک زبانِ تدریس را انتخاب کن."
+        "languagesRequired": "حداقل یک زبانِ تدریس را انتخاب کن.",
+        "photoFileTooLarge": "حجم این عکس بیشتر از ۱۰ مگابایت است. یک عکس کوچک‌تر انتخاب کن.",
+        "photoTooLarge": "حجم این عکس زیاد است. یک عکس دیگر انتخاب کن.",
+        "photoInvalid": "این فایل عکس نیست یا باز نمی‌شود. یک عکس JPG یا PNG انتخاب کن.",
+        "tooManyPhotos": "عکس را زیاد عوض کردی. یک ساعت دیگر دوباره امتحان کن."
     },
     "Subscription": {
         "title": "اشتراک من",
@@ -769,11 +793,14 @@
         "nothingThisWeek": "هنوز کلاسی با روز و ساعت ثبت نکرده‌ای. یک کلاس بساز تا اینجا کلاس بعدی‌ات را ببینی.",
         "unreported": "{count, plural, one {# جلسه} other {# جلسه}} از دو هفتهٔ اخیر هنوز گزارش ندارد",
         "held": "برگزار شد",
-        "notHeld": "برگزار نشد"
+        "notHeld": "برگزار نشد",
+        "lastTime": "یادداشت جلسهٔ قبل"
     },
     "Toasts": {
         "lessonSaved": "گزارش جلسه ثبت شد",
-        "saved": "ذخیره شد"
+        "saved": "ذخیره شد",
+        "sessionCancelled": "جلسه کنسل شد",
+        "sessionRestored": "جلسه به برنامه برگشت"
     },
     "Onboarding": {
         "title": "شروع کار با استادنگار",
@@ -866,5 +893,15 @@
         "backup": "دانلود نسخهٔ پشتیبان",
         "backupBusy": "در حال آماده کردن...",
         "backupHint": "فایل پشتیبان همهٔ اطلاعاتت را دارد و بعد از تمدید می‌توانی از تنظیمات آن را برگردانی."
+    },
+    "Cancel": {
+        "cancelSession": "کنسل کردن این جلسه",
+        "cancelShort": "کنسل کردن",
+        "title": "این جلسه کنسل شود؟",
+        "confirmButton": "کنسل کن",
+        "cancelled": "کنسل شده",
+        "restore": "برگرداندن جلسه",
+        "confirm": "فقط همین یک جلسهٔ «{name}» (ساعت {time}) کنسل می‌شود و جلسه‌های بعدی سر جایشان هستند.",
+        "notice": "این جلسه کنسل شده است و برگزار نمی‌شود."
     }
 }

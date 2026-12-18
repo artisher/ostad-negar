@@ -205,7 +205,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
                 title: "چه اطلاعاتی نگه می‌داریم",
                 body: [
                     [
-                        "اطلاعات حساب: نام، شمارهٔ موبایل و رمز عبور. رمز عبور به صورت رمزنگاری‌شده (هش) ذخیره می‌شود و هیچ‌کس، حتی ما، نمی‌تواند آن را ببیند.",
+                        "اطلاعات حساب: نام، شمارهٔ موبایل، رمز عبور و اگر خودت بگذاری، عکس پروفایل (فقط خودت آن را می‌بینی و هر وقت بخواهی پاکش می‌کنی). رمز عبور به صورت رمزنگاری‌شده (هش) ذخیره می‌شود و هیچ‌کس، حتی ما، نمی‌تواند آن را ببیند.",
                         "اطلاعاتی که خودت وارد می‌کنی: دانشجوها و راه‌های تماس با آن‌ها، کلاس‌ها، برنامهٔ هفتگی، گزارش جلسه‌ها، تکالیف و یادداشت‌ها.",
                         "اطلاعات پرداخت: نوع اشتراک، مبلغ، تاریخ، کد پیگیری و شمارهٔ کارت به شکل نیمه‌پنهان (مثل ۶۰۳۷۹۹******۱۲۳۴) که زرین‌پال بعد از پرداخت به ما می‌دهد.",
                         "اطلاعات فنی: نشانی IP و زمان درخواست‌ها، که برای امنیت (مثلاً جلوگیری از حدس زدن رمز عبور) و پیدا کردن خطاها برای مدت کوتاهی ثبت می‌شود.",
@@ -278,7 +278,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
                 title: "What we keep",
                 body: [
                     [
-                        "Account details: your name, mobile number and password. The password is stored scrambled (hashed), so no one, including us, can read it.",
+                        "Account details: your name, mobile number, password and, if you add one, a profile photo (only you see it, and you can remove it at any time). The password is stored scrambled (hashed), so no one, including us, can read it.",
                         "What you enter yourself: your students and their contact details, classes, weekly schedule, lesson reports, homework and notes.",
                         "Payment details: the plan, amount, date, reference number and a partly hidden card number (such as 603799******1234) that Zarinpal gives us after a payment.",
                         "Technical details: IP addresses and request times, kept for a short while for security (such as stopping password guessing) and for finding errors.",

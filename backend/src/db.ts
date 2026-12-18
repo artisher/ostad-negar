@@ -189,6 +189,24 @@ const MIGRATIONS = [
     `
     ALTER TABLE users ADD COLUMN teaching_languages TEXT NOT NULL DEFAULT '[]';
     `,
+    // Single sessions that will not be held (the weekly schedule stays as it is),
+    // and small profile photos
+    `
+    CREATE TABLE cancelled_sessions (
+        class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+        date TEXT NOT NULL,
+        start TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        PRIMARY KEY (class_id, date, start)
+    );
+
+    CREATE TABLE user_photos (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        data BLOB NOT NULL,
+        version TEXT NOT NULL
+    );
+    `,
 ];
 
 export function openDatabase(file: string): DB {

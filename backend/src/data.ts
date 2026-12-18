@@ -55,6 +55,9 @@ export type Note = {
     updatedAt: string;
 };
 
+/** One session of a class that will not be held. */
+export type Cancellation = { classId: number; date: string; start: string };
+
 type StudentInput = z.infer<typeof studentSchema>;
 type ClassInput = z.infer<typeof classSchema>;
 type LessonInput = z.infer<typeof lessonSchema>;
@@ -131,12 +134,23 @@ export function listNotes(db: DB, userId: number): Note[] {
     return rows.map((row) => ({ ...row, pinned: row.pinned === 1 }));
 }
 
+export function listCancellations(db: DB, userId: number): Cancellation[] {
+    return db
+        .prepare(
+            `SELECT s.class_id AS classId, s.date, s.start
+             FROM cancelled_sessions s JOIN classes c ON c.id = s.class_id
+             WHERE c.user_id = ? ORDER BY s.date DESC, s.start`
+        )
+        .all(userId) as Cancellation[];
+}
+
 export function getAllData(db: DB, userId: number) {
     return {
         students: listStudents(db, userId),
         classes: listClasses(db, userId),
         lessons: listLessons(db, userId),
         notes: listNotes(db, userId),
+        cancellations: listCancellations(db, userId),
     };
 }
 
@@ -330,6 +344,21 @@ export function setHomeworkStatus(db: DB, userId: number, lessonId: number, stat
     if (result.changes === 0) throw new NotFoundError("lesson");
 }
 
+/** Cancels one session, or brings it back. The weekly schedule doesn't change. */
+export function setCancelled(
+    db: DB,
+    userId: number,
+    { classId, date, start }: Cancellation,
+    cancelled: boolean
+) {
+    requireClass(db, userId, classId);
+    db.prepare(
+        cancelled
+            ? "INSERT OR IGNORE INTO cancelled_sessions (class_id, date, start) VALUES (?, ?, ?)"
+            : "DELETE FROM cancelled_sessions WHERE class_id = ? AND date = ? AND start = ?"
+    ).run(classId, date, start);
+}
+
 // ---------- Notes ----------
 
 function checkNoteLinks(db: DB, userId: number, input: Partial<NoteInput>) {
@@ -468,6 +497,11 @@ export function importBackup(db: DB, userId: number, backup: Backup) {
                 lesson.lastPage,
                 lesson.createdAt || new Date().toISOString()
             );
+        });
+
+        backup.cancellations.forEach((item) => {
+            const classId = classIds.get(item.classId);
+            if (classId !== undefined) setCancelled(db, userId, { ...item, classId }, true);
         });
 
         const addNote = db.prepare(

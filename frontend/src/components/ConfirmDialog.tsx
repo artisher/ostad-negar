@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, HelpCircle } from "lucide-react";
 
 type Request = {
+    /** Short question on top; "Delete?" for danger, "Are you sure?" otherwise */
+    title?: string;
     message: string;
     /** Red button and warning icon, for things that can't be undone */
     danger?: boolean;
@@ -90,7 +92,7 @@ export default function ConfirmHost() {
                     </span>
                     <div className="min-w-0 pt-1">
                         <h2 id="confirm-title" className="text-lg font-extrabold text-navy">
-                            {t(request.danger ? "dangerTitle" : "title")}
+                            {request.title ?? (t(request.danger ? "dangerTitle" : "title"))}
                         </h2>
                         <p id="confirm-message" className="mt-1.5 text-sm leading-7 text-slate-600">
                             {request.message}

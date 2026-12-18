@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Video, CheckCircle2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Video, CheckCircle2, CalendarX2 } from "lucide-react";
 import { useDigits } from "@/lib/digits";
 import { useAppData, useToday } from "@/lib/useAppData";
 import { monthTitle } from "@/lib/monthTitle";
-import { getSessionsForDate, isSessionCompleted, type Session } from "@/lib/storage";
+import { getSessionsForDate, isSessionCancelled, isSessionCompleted, type Session } from "@/lib/storage";
 import SessionDetailsModal from "./SessionDetailsModal";
 
 function getStartOfWeek(date: Date, weekStartsOn: number) {
@@ -31,6 +31,7 @@ function scrollToToday(element: HTMLElement | null) {
 export default function CalendarPageContent() {
     const t = useTranslations("CalendarPage");
     const tSchedule = useTranslations("Schedule");
+    const tCancel = useTranslations("Cancel");
     const locale = useLocale();
     const isPersian = locale === "fa";
     const digits = useDigits();
@@ -72,6 +73,7 @@ export default function CalendarPageContent() {
                 getSessionsForDate(classes, date).map((session) => ({
                     session,
                     completed: isSessionCompleted(session),
+                    cancelled: isSessionCancelled(session),
                 }))
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,7 +195,7 @@ export default function CalendarPageContent() {
 
                                     <div className="anim-stagger space-y-2 p-2">
                                         {daySessions.length > 0 ? (
-                                            daySessions.map(({ session, completed }) => {
+                                            daySessions.map(({ session, completed, cancelled }) => {
                                                 const item = classes.find((c) => c.id === session.classId);
                                                 if (!item) return null;
 
@@ -202,11 +204,17 @@ export default function CalendarPageContent() {
                                                         key={session.key}
                                                         type="button"
                                                         onClick={() => setOpenSession(session)}
-                                                        className={`w-full rounded-xl border p-3 text-start transition hover:border-navy ${completed ? "border-emerald-200 bg-emerald-50/60" : "border-edge bg-mist hover:bg-soft"}`}
+                                                        className={`w-full rounded-xl border p-3 text-start transition hover:border-navy ${cancelled ? "border-red-200 bg-red-50" : completed ? "border-emerald-200 bg-emerald-50/60" : "border-edge bg-mist hover:bg-soft"}`}
                                                     >
                                                         <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-navy">
-                                                            {completed ? <CheckCircle2 size={14} className="text-emerald-600" /> : <Clock3 size={14} />}
-                                                            <span dir="ltr">{digits(`${session.start} – ${session.end}`)}</span>
+                                                            {cancelled ? (
+                                                                <CalendarX2 size={14} className="text-red-700" />
+                                                            ) : completed ? (
+                                                                <CheckCircle2 size={14} className="text-emerald-600" />
+                                                            ) : (
+                                                                <Clock3 size={14} />
+                                                            )}
+                                                            <span dir="ltr" className={cancelled ? "line-through" : undefined}>{digits(`${session.start} – ${session.end}`)}</span>
                                                         </div>
 
                                                         <p className="text-sm font-bold leading-6 text-navy">{item.name}</p>
@@ -215,6 +223,11 @@ export default function CalendarPageContent() {
                                                         </p>
 
                                                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+                                                            {cancelled && (
+                                                                <span className="whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 font-bold text-[#FFFFFF]">
+                                                                    {tCancel("cancelled")}
+                                                                </span>
+                                                            )}
                                                             <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-navy">{item.level}</span>
                                                             <span className="flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-slate-600">
                                                                 {item.location === "online" ? <Video size={11} /> : <MapPin size={11} />}

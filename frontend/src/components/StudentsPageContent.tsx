@@ -25,8 +25,12 @@ import {
     Pencil,
     Power,
     Trash2,
+    AlertTriangle,
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
+import FieldError, { showFirstError } from "./FieldError";
+import LevelBadge from "./LevelBadge";
+import { isEmail, isPhone } from "@/lib/validate";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 export default function StudentsPageContent() {
@@ -46,6 +50,8 @@ export default function StudentsPageContent() {
     // Phones: the filter menus stay folded until asked for
     const [showFilters, setShowFilters] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    // Red marks appear once the teacher has tried to save
+    const [showErrors, setShowErrors] = useState(false);
 
     const [newStudent, setNewStudent] = useState({
         name: "",
@@ -54,6 +60,13 @@ export default function StudentsPageContent() {
         language: "English",
         level: "A1",
     });
+
+    const errors = {
+        name: newStudent.name.trim() ? null : t("nameRequired"),
+        phone: !newStudent.phone.trim() ? t("phoneRequired") : isPhone(newStudent.phone) ? null : t("phoneInvalid"),
+        email: !newStudent.email.trim() || isEmail(newStudent.email) ? null : t("emailInvalid"),
+    };
+    const hasErrors = Boolean(errors.name || errors.phone || errors.email);
 
     const filteredStudents = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -79,6 +92,7 @@ export default function StudentsPageContent() {
 
     function openEditStudent(student: Student) {
         setEditingStudentId(student.id);
+        setShowErrors(false);
 
         setNewStudent({
             name: student.name,
@@ -94,6 +108,7 @@ export default function StudentsPageContent() {
     function closeStudentModal() {
         setIsModalOpen(false);
         setEditingStudentId(null);
+        setShowErrors(false);
 
         setNewStudent({
             name: "",
@@ -114,7 +129,12 @@ export default function StudentsPageContent() {
             email: newStudent.email.trim(),
         };
 
-        if (!details.name || isSaving) return;
+        if (isSaving) return;
+        if (hasErrors) {
+            setShowErrors(true);
+            showFirstError(e.currentTarget);
+            return;
+        }
 
         // Classes link to students by id, so a rename needs no extra work.
         setIsSaving(true);
@@ -180,14 +200,14 @@ export default function StudentsPageContent() {
                         ? t("deactivateStudent")
                         : t("activateStudent")
                 }
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                className={`rounded-lg p-2 ${student.status === "active" ? "hover:bg-slate-100" : "bg-red-50 hover:bg-red-100"}`}
             >
                 <Power
                     size={17}
                     className={
                         student.status === "active"
                             ? "text-emerald-600"
-                            : "text-slate-400"
+                            : "text-red-600"
                     }
                 />
             </button>
@@ -336,26 +356,27 @@ export default function StudentsPageContent() {
                     <>
                     {/* Phones: one card per student */}
                     <ul className="anim-stagger divide-y divide-line md:hidden">
-                        {filteredStudents.map((student) => (
-                            <li key={student.id} className="flex items-center gap-3 px-4 py-3.5">
+                        {filteredStudents.map((student, index) => (
+                            <li key={student.id} className="flex items-center gap-2.5 px-4 py-3.5">
+                                <span className="w-5 shrink-0 text-center text-xs font-bold text-slate-400">{num(index + 1)}</span>
                                 <Link href={`/students/${student.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                                     <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-bold text-navy">
                                         {student.name.charAt(0)}
                                         <span
-                                            className={`absolute bottom-0 end-0 h-3 w-3 rounded-full ring-2 ring-white ${student.status === "active" ? "bg-emerald-500" : "bg-slate-300"}`}
+                                            className={`absolute bottom-0 end-0 h-3 w-3 rounded-full ring-2 ring-white ${student.status === "active" ? "bg-emerald-500" : "bg-red-500"}`}
                                         />
                                     </span>
                                     <span className="min-w-0">
                                         <span className="block truncate text-sm font-semibold text-navy">{student.name}</span>
-                                        <span className="mt-0.5 block truncate text-xs text-slate-500">
-                                            {student.language} · {student.level}
-                                            {student.phone && (
-                                                <>
-                                                    {" · "}
-                                                    <span dir="ltr">{digits(student.phone)}</span>
-                                                </>
-                                            )}
+                                        <span className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                                            <LevelBadge level={student.level} className="!px-2 !py-0.5" />
+                                            {student.language}
                                         </span>
+                                        {student.phone && (
+                                            <span dir="ltr" className="mt-1 block truncate text-xs text-slate-500 rtl:text-right">
+                                                {digits(student.phone)}
+                                            </span>
+                                        )}
                                     </span>
                                 </Link>
                                 {renderActions(student)}
@@ -367,48 +388,52 @@ export default function StudentsPageContent() {
                         <table className="w-full min-w-[720px] text-start">
                             <thead className="bg-mist text-xs text-slate-500">
                                 <tr>
-                                    <th className="px-5 py-4 text-start font-medium">
+                                    <th className="w-14 py-4 pe-1 ps-5 text-center font-medium">{t("row")}</th>
+                                    <th className="px-3 py-4 lg:px-4 text-start font-medium">
                                         {t("student")}
                                     </th>
-                                    <th className="px-5 py-4 text-start font-medium">
+                                    <th className="px-3 py-4 lg:px-4 text-start font-medium">
                                         {t("phone")}
                                     </th>
-                                    <th className="px-5 py-4 text-start font-medium">
+                                    <th className="px-3 py-4 lg:px-4 text-start font-medium">
                                         {t("language")}
                                     </th>
-                                    <th className="px-5 py-4 text-start font-medium">
+                                    <th className="px-3 py-4 lg:px-4 text-start font-medium">
                                         {t("level")}
                                     </th>
-                                    <th className="px-5 py-4 text-start font-medium">
+                                    <th className="px-3 py-4 lg:px-4 text-start font-medium">
                                         {t("status")}
                                     </th>
-                                    <th className="px-5 py-4 text-end font-medium">
+                                    <th className="px-3 py-4 lg:px-4 text-end font-medium">
                                         {t("actions")}
                                     </th>
                                 </tr>
                             </thead>
 
                             <tbody className="anim-stagger divide-y divide-line">
-                                {filteredStudents.map((student) => (
+                                {filteredStudents.map((student, index) => (
                                     <tr
                                         key={student.id}
                                         className="transition hover:bg-haze"
                                     >
-                                        <td className="px-5 py-4">
+                                        <td className="py-4 pe-1 ps-5 text-center text-sm font-bold text-slate-500">
+                                            {num(index + 1)}
+                                        </td>
+                                        <td className="px-3 py-4 lg:px-4">
                                             <Link
                                                 href={`/students/${student.id}`}
                                                 className="flex items-center gap-3"
                                             >
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-sm font-bold text-navy">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-bold text-navy">
                                                     {student.name.charAt(0)}
                                                 </div>
-                                                <span className="text-sm font-semibold text-navy hover:underline">
+                                                <span className="whitespace-nowrap text-sm font-semibold text-navy hover:underline">
                                                     {student.name}
                                                 </span>
                                             </Link>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-3 py-4 lg:px-4">
                                             <div className="flex items-center gap-2 text-sm text-slate-500">
                                                 <Phone size={14} />
                                                 <span dir="ltr">{digits(student.phone)}</span>
@@ -421,21 +446,19 @@ export default function StudentsPageContent() {
                                             )}
                                         </td>
 
-                                        <td className="px-5 py-4 text-sm text-slate-600">
+                                        <td className="px-3 py-4 lg:px-4 text-sm text-slate-600">
                                             {student.language}
                                         </td>
 
-                                        <td className="px-5 py-4">
-                                            <span className="rounded-lg bg-canvas px-3 py-1.5 text-xs font-semibold text-navy">
-                                                {student.level}
-                                            </span>
+                                        <td className="px-3 py-4 lg:px-4">
+                                            <LevelBadge level={student.level} className="!px-3 !py-1.5" />
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-3 py-4 lg:px-4">
                                             <span
                                                 className={`rounded-full px-3 py-1.5 text-xs font-medium ${student.status === "active"
                                                     ? "bg-emerald-50 text-emerald-700"
-                                                    : "bg-slate-100 text-slate-500"
+                                                    : "bg-red-50 text-red-700"
                                                     }`}
                                             >
                                                 {student.status === "active"
@@ -444,7 +467,7 @@ export default function StudentsPageContent() {
                                             </span>
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-3 py-4 lg:px-4">
                                             {renderActions(student)}
                                         </td>
                                     </tr>
@@ -485,13 +508,14 @@ export default function StudentsPageContent() {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveStudent} className="space-y-4">
+                        <form onSubmit={handleSaveStudent} noValidate className="space-y-4">
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-navy">
                                     {t("fullName")} <span className="text-red-500" aria-hidden>*</span>
                                 </label>
                                 <input
                                     required
+                                    aria-invalid={showErrors && errors.name !== null}
                                     value={newStudent.name}
                                     onChange={(e) =>
                                         setNewStudent({ ...newStudent, name: e.target.value })
@@ -499,6 +523,7 @@ export default function StudentsPageContent() {
                                     placeholder={t("namePlaceholder")}
                                     className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
                                 />
+                                <FieldError>{showErrors && errors.name}</FieldError>
                             </div>
 
                             <div>
@@ -507,6 +532,7 @@ export default function StudentsPageContent() {
                                 </label>
                                 <input
                                     required
+                                    aria-invalid={showErrors && errors.phone !== null}
                                     value={newStudent.phone}
                                     onChange={(e) =>
                                         setNewStudent({ ...newStudent, phone: e.target.value })
@@ -516,6 +542,7 @@ export default function StudentsPageContent() {
                                     dir="ltr"
                                     className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
                                 />
+                                <FieldError>{showErrors && errors.phone}</FieldError>
                             </div>
 
                             <div>
@@ -525,6 +552,7 @@ export default function StudentsPageContent() {
                                 <input
                                     type="email"
                                     dir="ltr"
+                                    aria-invalid={showErrors && errors.email !== null}
                                     value={newStudent.email}
                                     onChange={(e) =>
                                         setNewStudent({ ...newStudent, email: e.target.value })
@@ -532,6 +560,7 @@ export default function StudentsPageContent() {
                                     placeholder="name@example.com"
                                     className="w-full rounded-xl border border-line px-4 py-3 text-sm outline-none focus:border-navy"
                                 />
+                                <FieldError>{showErrors && errors.email}</FieldError>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
@@ -574,6 +603,13 @@ export default function StudentsPageContent() {
                                     </select>
                                 </div>
                             </div>
+
+                            {showErrors && hasErrors && (
+                                <p role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
+                                    <AlertTriangle size={16} className="shrink-0" />
+                                    {t("fixErrors")}
+                                </p>
+                            )}
 
                             <div className="flex gap-3 pt-3">
                                 <button

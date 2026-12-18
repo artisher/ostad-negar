@@ -147,7 +147,10 @@ export const noteSchema = z.object({
 });
 export const notePatchSchema = noteSchema.partial();
 
-export { date as dateSchema };
+export { date as dateSchema, time as timeSchema };
+
+/** A profile photo as base64; the app makes it small before sending it. */
+export const photoSchema = z.object({ image: z.string().min(1, "photoInvalid").max(400_000, "photoTooLarge") });
 
 /** A backup file: the same shapes the app uses, with the ids from the old data. */
 export const backupSchema = z.object({
@@ -213,6 +216,11 @@ export const backupSchema = z.object({
             })
         )
         .max(20_000)
+        .default([]),
+    // Backups from before sessions could be cancelled don't have this
+    cancellations: z
+        .array(z.object({ classId: z.number(), date, start: time }))
+        .max(100_000)
         .default([]),
 });
 

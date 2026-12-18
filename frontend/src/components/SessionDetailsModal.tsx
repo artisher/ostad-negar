@@ -14,20 +14,27 @@ import {
     ChevronDown,
     ExternalLink,
     CheckCircle2,
+    CalendarX2,
+    Undo2,
 } from "lucide-react";
 import {
     getDuration,
+    getLocalDateString,
+    isSessionCancelled,
     loadLessons,
     parseLocalDate,
     saveLesson,
+    previousLessonOf,
     setHomeworkStatus,
     showSuccess,
+    timeToMinutes,
     toExternalUrl,
     type Session,
     type Student,
 } from "@/lib/storage";
 import { useDigits } from "@/lib/digits";
-import { useAppData } from "@/lib/useAppData";
+import { useAppData, useNowMinutes } from "@/lib/useAppData";
+import { useCancelSession } from "@/lib/useCancelSession";
 import ModalPortal from "./ModalPortal";
 
 export default function SessionDetailsModal({
@@ -38,6 +45,9 @@ export default function SessionDetailsModal({
     onClose: () => void;
 }) {
     const t = useTranslations("Session");
+    const tCancel = useTranslations("Cancel");
+    const { cancel, restore } = useCancelSession();
+    const now = useNowMinutes();
     const digits = useDigits();
     const locale = useLocale();
     const isPersian = locale === "fa";
@@ -66,6 +76,7 @@ export default function SessionDetailsModal({
 
     const [homework, setHomework] = useState("");
     const [lastPage, setLastPage] = useState("");
+    const [note, setNote] = useState("");
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -81,11 +92,9 @@ export default function SessionDetailsModal({
     );
 
     const previousLesson = useMemo(
-        () =>
-            lessons
-                .filter((lesson) => lesson.date < session.date)
-                .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null,
-        [lessons, session.date]
+        () => previousLessonOf(session.classId, session.date),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [lessons, session.classId, session.date]
     );
 
     const lastPageTaught =
@@ -108,6 +117,7 @@ export default function SessionDetailsModal({
     function openForm() {
         setHomework(currentLesson?.homework ?? "");
         setLastPage(currentLesson?.lastPage ?? "");
+        setNote(currentLesson?.topic ?? "");
         setShowForm(true);
     }
 
@@ -119,8 +129,7 @@ export default function SessionDetailsModal({
         setIsSaving(true);
         const saved = await saveLesson(session.classId, session.date, {
             duration: getDuration(session.start, session.end),
-            // Kept as it was: the form no longer asks what was taught
-            topic: currentLesson?.topic ?? "",
+            topic: note.trim(),
             homework: homework.trim(),
             lastPage: lastPage.trim(),
         });
@@ -135,6 +144,11 @@ export default function SessionDetailsModal({
     if (!teachingClass) {
         return null;
     }
+
+    const cancelled = isSessionCancelled(session);
+    const todayKey = getLocalDateString(new Date());
+    const started =
+        session.date < todayKey || (session.date === todayKey && now !== null && timeToMinutes(session.start) <= now);
 
     const isOnline = teachingClass.location === "online";
 
@@ -172,6 +186,23 @@ export default function SessionDetailsModal({
                             <X size={22} />
                         </button>
                     </div>
+
+                    {cancelled && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
+                            <p className="flex items-center gap-2 text-sm font-bold text-red-700">
+                                <CalendarX2 size={19} />
+                                {tCancel("notice")}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => void restore(session)}
+                                className="flex items-center gap-2 rounded-lg border border-edge bg-white px-3 py-2 text-sm font-semibold text-navy hover:border-navy"
+                            >
+                                <Undo2 size={16} />
+                                {tCancel("restore")}
+                            </button>
+                        </div>
+                    )}
 
                     {/* Time, level, type */}
                     <div className="mb-4 grid grid-cols-2 gap-3">
@@ -278,6 +309,15 @@ export default function SessionDetailsModal({
                         </div>
                     </div>
 
+                    {previousLesson?.topic && (
+                        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                            <p className="mb-1 text-sm text-emerald-800">
+                                {t("lastSessionNote")} · {formatDate(previousLesson.date)}
+                            </p>
+                            <p className="whitespace-pre-line text-base leading-7 text-navy">{previousLesson.topic}</p>
+                        </div>
+                    )}
+
                     {/* Students */}
                     <div className="mb-5">
                         <p className="mb-2 text-base font-bold text-navy">
@@ -347,7 +387,7 @@ export default function SessionDetailsModal({
                     </div>
 
                     {/* Lesson report */}
-                    {showForm ? (
+                    {cancelled ? null : showForm ? (
                         <div className="space-y-4 rounded-xl border border-edge p-4">
                             <h3 className="text-base font-bold text-navy">
                                 {t("lessonReport")}
@@ -374,6 +414,18 @@ export default function SessionDetailsModal({
                                 />
                             </Field>
 
+                            <Field label={`${t("sessionNote")} ${t("optional")}`}>
+                                <textarea
+                                    value={note}
+                                    onChange={(event) => setNote(event.target.value)}
+                                    rows={2}
+                                    maxLength={2000}
+                                    placeholder={t("sessionNotePlaceholder")}
+                                    className="w-full rounded-xl border border-edge p-3 text-base outline-none focus:border-navy"
+                                />
+                                <p className="mt-1 text-xs text-slate-500">{t("sessionNoteHint")}</p>
+                            </Field>
+
                             <div className="flex gap-3">
                                 <button
                                     type="button"
@@ -398,7 +450,7 @@ export default function SessionDetailsModal({
                                 <CheckCircle2 size={19} />
                                 {t("held")}
                             </p>
-                            {currentLesson.topic && <ReportRow label={t("whatTaught")} value={currentLesson.topic} />}
+                            {currentLesson.topic && <ReportRow label={t("sessionNote")} value={currentLesson.topic} />}
                             {currentLesson.lastPage && (
                                 <ReportRow
                                     label={t("progress")}
@@ -418,13 +470,25 @@ export default function SessionDetailsModal({
                             </button>
                         </div>
                     ) : (
-                        <button
-                            type="button"
-                            onClick={openForm}
-                            className="w-full rounded-xl bg-navy py-4 text-base font-bold text-white hover:bg-navy-2"
-                        >
-                            {t("markHeld")}
-                        </button>
+                        <div className="space-y-2">
+                            {started && (
+                                <button
+                                    type="button"
+                                    onClick={openForm}
+                                    className="w-full rounded-xl bg-navy py-4 text-base font-bold text-white hover:bg-navy-2"
+                                >
+                                    {t("markHeld")}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => void cancel(session, teachingClass.name)}
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 py-3.5 text-base font-semibold text-red-700 hover:bg-red-50"
+                            >
+                                <CalendarX2 size={18} />
+                                {tCancel("cancelSession")}
+                            </button>
+                        </div>
                     )}
                 </div>
             </div>

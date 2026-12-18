@@ -121,7 +121,13 @@
         "classes": "Classes",
         "optional": "(optional)",
         "requiredLegend": "means required; everything else is optional.",
-        "confirmDeactivateButton": "Deactivate"
+        "confirmDeactivateButton": "Deactivate",
+        "row": "No.",
+        "nameRequired": "Enter the student's name.",
+        "phoneRequired": "Enter a phone number.",
+        "phoneInvalid": "This phone number is not right, e.g. +49 1512 3456789",
+        "emailInvalid": "This email is not right, e.g. name@example.com",
+        "fixErrors": "The student was not saved. Fix the items in red above."
     },
     "StudentProfile": {
         "notFound": "Student not found",
@@ -255,7 +261,11 @@
         "conflict": "Overlaps with \"{className}\" ({day} {start}–{end}).",
         "privateHint": "A private class has one student.",
         "optional": "(optional)",
-        "requiredLegend": "means required; everything else is optional."
+        "requiredLegend": "means required; everything else is optional.",
+        "hour": "hour",
+        "minute": "minute",
+        "nameRequired": "Enter the class name.",
+        "fixErrors": "The class was not saved. Fix the items in red above."
     },
     "CalendarPage": {
         "title": "Weekly Calendar",
@@ -321,7 +331,11 @@
         "markHomeworkPending": "Mark as not done",
         "quickTitle": "{name} report",
         "quickSave": "Save",
-        "optional": "(optional)"
+        "optional": "(optional)",
+        "sessionNote": "Note for this session",
+        "sessionNotePlaceholder": "e.g. Grammar: present perfect",
+        "sessionNoteHint": "We show it next session, so you remember where you were.",
+        "lastSessionNote": "Note from last session"
     },
     "Common": {
         "brand": "OstadNegar",
@@ -484,7 +498,13 @@
         "teachingLanguages": "Languages you teach",
         "teachingLanguagesHint": "The sentence of the day on your dashboard is in these languages.",
         "importConfirmButton": "Restore",
-        "resetConfirmButton": "Erase everything"
+        "resetConfirmButton": "Erase everything",
+        "photo": "Profile photo",
+        "photoHint": "Any photo up to 10 MB. We make it small for you.",
+        "photoChoose": "Choose a photo",
+        "photoChange": "Change photo",
+        "photoRemove": "Remove photo",
+        "photoSaving": "Saving..."
     },
     "Auth": {
         "loginTitle": "Welcome back",
@@ -565,7 +585,11 @@
         "smsUnavailable": "SMS isn't available right now. Try again later or contact support.",
         "smsFailed": "The SMS couldn't be sent. Try again in a moment.",
         "smsIranOnly": "Reset by SMS only works for Iranian numbers.",
-        "languagesRequired": "Choose at least one language you teach."
+        "languagesRequired": "Choose at least one language you teach.",
+        "photoFileTooLarge": "This photo is larger than 10 MB. Choose a smaller one.",
+        "photoTooLarge": "This photo is too large. Choose another one.",
+        "photoInvalid": "This file is not a photo or can't be opened. Choose a JPG or PNG.",
+        "tooManyPhotos": "You changed the photo many times. Try again in an hour."
     },
     "Subscription": {
         "title": "My Subscription",
@@ -769,11 +793,14 @@
         "nothingThisWeek": "No class has a day and time yet. Add one and your next class shows here.",
         "unreported": "{count, plural, one {# session} other {# sessions}} from the last two weeks have no report",
         "held": "Held",
-        "notHeld": "Not held"
+        "notHeld": "Not held",
+        "lastTime": "Note from last session"
     },
     "Toasts": {
         "lessonSaved": "Session report saved",
-        "saved": "Saved"
+        "saved": "Saved",
+        "sessionCancelled": "Session cancelled",
+        "sessionRestored": "Session is back on the schedule"
     },
     "Onboarding": {
         "title": "Getting started",
@@ -866,5 +893,15 @@
         "backup": "Download a backup",
         "backupBusy": "Preparing...",
         "backupHint": "The backup file has all your data. After renewing, you can restore it from Settings."
+    },
+    "Cancel": {
+        "cancelSession": "Cancel this session",
+        "cancelShort": "Cancel class",
+        "title": "Cancel this session?",
+        "confirmButton": "Cancel it",
+        "cancelled": "Cancelled",
+        "restore": "Bring it back",
+        "confirm": "Only this one session of \"{name}\" ({time}) is cancelled; the next ones stay.",
+        "notice": "This session is cancelled and will not be held."
     }
 }

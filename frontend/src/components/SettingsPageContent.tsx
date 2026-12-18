@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
+    Camera,
     CheckCircle2,
     Database,
     Download,
@@ -18,6 +19,7 @@ import {
     UserRound,
 } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
+import Avatar from "./Avatar";
 import LanguagePicker from "./LanguagePicker";
 import { useDigits } from "@/lib/digits";
 import { useAppData } from "@/lib/useAppData";
@@ -27,10 +29,13 @@ import {
     changePassword,
     downloadBackupFile,
     importAllData,
+    removePhoto,
     resetAllData,
+    savePhoto,
     showSuccess,
     updateProfile,
 } from "@/lib/storage";
+import { preparePhoto } from "@/lib/photo";
 import { confirmDialog } from "./ConfirmDialog";
 
 type Message = { text: string; isError?: boolean };
@@ -42,6 +47,9 @@ export default function SettingsPageContent() {
     const { user } = useAppData();
     const theme = useTheme();
     const fileInput = useRef<HTMLInputElement>(null);
+    const photoInput = useRef<HTMLInputElement>(null);
+    const [photoError, setPhotoError] = useState<string | null>(null);
+    const [isPhotoBusy, setIsPhotoBusy] = useState(false);
 
     // null = not edited yet, so the field shows the saved name once it loads
     const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -55,6 +63,26 @@ export default function SettingsPageContent() {
     // null = not edited yet, so the chips show the saved languages
     const [languagesDraft, setLanguagesDraft] = useState<string[] | null>(null);
     const languages = languagesDraft ?? user?.languages ?? [];
+
+    async function changePhoto(save: () => Promise<void>) {
+        setPhotoError(null);
+        setIsPhotoBusy(true);
+        try {
+            await save();
+            showSuccess("saved");
+        } catch (error) {
+            const code = error instanceof ApiError ? error.reason : error instanceof Error ? error.message : "";
+            setPhotoError(tErrors(tErrors.has(code) ? code : "serverError"));
+        } finally {
+            setIsPhotoBusy(false);
+        }
+    }
+
+    function choosePhoto(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void changePhoto(async () => savePhoto(await preparePhoto(file)));
+    }
 
     async function saveLanguages() {
         if (languages.length === 0) return;
@@ -140,6 +168,48 @@ export default function SettingsPageContent() {
 
             {/* Profile */}
             <Section icon={<UserRound size={19} />} title={t("profile")}>
+                <div className="mb-6 flex flex-wrap items-center gap-4">
+                    <Avatar user={user} className="h-20 w-20 text-2xl" />
+                    <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-navy">{t("photo")}</p>
+                        <p className="mt-1 text-xs leading-6 text-slate-500">{t("photoHint")}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => photoInput.current?.click()}
+                                disabled={isPhotoBusy || !user}
+                                className="flex items-center gap-2 rounded-xl border border-edge px-4 py-2.5 text-sm font-semibold text-navy hover:border-navy disabled:opacity-40"
+                            >
+                                <Camera size={17} />
+                                {t(isPhotoBusy ? "photoSaving" : user?.photo ? "photoChange" : "photoChoose")}
+                            </button>
+                            {user?.photo && (
+                                <button
+                                    type="button"
+                                    onClick={() => void changePhoto(removePhoto)}
+                                    disabled={isPhotoBusy}
+                                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
+                                >
+                                    <Trash2 size={16} />
+                                    {t("photoRemove")}
+                                </button>
+                            )}
+                        </div>
+                        {photoError && (
+                            <p role="alert" className="mt-2 text-sm text-red-700">
+                                {photoError}
+                            </p>
+                        )}
+                        <input
+                            ref={photoInput}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/*"
+                            onChange={choosePhoto}
+                            className="hidden"
+                        />
+                    </div>
+                </div>
+
                 <form onSubmit={saveProfile} className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                         <div className="flex-1">

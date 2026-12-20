@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Check, X } from "lucide-react";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { ERROR_EVENT, SUCCESS_EVENT, UNAUTHORIZED_EVENT, logout } from "@/lib/storage";
 
 /** Where each celebration dot flies to (x, y in pixels). */
@@ -25,7 +25,7 @@ const BURST = [
 export default function AppNotices() {
     const t = useTranslations("Errors");
     const tToast = useTranslations("Toasts");
-    const router = useRouter();
+    const locale = useLocale();
     const pathname = usePathname();
     const [error, setError] = useState<string | null>(null);
     // Each success gets a new id, so the same message twice plays again
@@ -50,7 +50,7 @@ export default function AppNotices() {
         const onUnauthorized = () => {
             // Clear the expired login cookie first, so the login page doesn't bounce back here
             void logout().finally(() => {
-                router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+                window.location.replace(`/${locale}/login?next=${encodeURIComponent(pathname)}`);
             });
         };
 
@@ -64,7 +64,7 @@ export default function AppNotices() {
             window.removeEventListener(SUCCESS_EVENT, onSuccess);
             window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
         };
-    }, [router, pathname]);
+    }, [locale, pathname]);
 
     if (!error) {
         if (!success) return null;

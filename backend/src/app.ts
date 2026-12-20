@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { DB } from "./db.js";
 import {
     SESSION_COOKIE,
+    isLoggedIn,
     clearSessionCookie,
     createRateLimiter,
     createSession,
@@ -195,6 +196,12 @@ export function createApp(
     /** Which sign-in features this server offers, for the sign-up and sign-in pages. */
     router.get("/auth/options", (_req, res) => {
         res.json({ smsVerification: smsSender !== null });
+    });
+
+    // Lets the public pages offer "open the app" instead of "log in"
+    router.get("/auth/status", (req, res) => {
+        res.set("Cache-Control", "no-store");
+        res.json({ loggedIn: isLoggedIn(db, req.cookies?.[SESSION_COOKIE]) });
     });
 
     const phoneTaken = (phone: string) => Boolean(db.prepare("SELECT 1 FROM users WHERE phone = ?").get(phone));

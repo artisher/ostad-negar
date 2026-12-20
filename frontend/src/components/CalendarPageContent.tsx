@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Video, CheckCircle2, CalendarX2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Video, CheckCircle2, CalendarX2, MoonStar, Sun, CloudSun, Maximize2, Minimize2 } from "lucide-react";
 import { useDigits } from "@/lib/digits";
 import { useAppData, useToday } from "@/lib/useAppData";
 import { monthTitle } from "@/lib/monthTitle";
-import { getSessionsForDate, isSessionCancelled, isSessionCompleted, type Session } from "@/lib/storage";
+import { getSessionsForDate, isSessionCancelled, isSessionCompleted, timeToMinutes, type Session, type TeachingClass } from "@/lib/storage";
+import { dayPartOf } from "@/lib/dayPart";
+import { DAY_ROWS, freeGaps, minutesToTime, rowOf } from "@/lib/freeTime";
+import { setCalendarSize, useCalendarSize } from "@/lib/calendarSize";
+import Segmented from "./Segmented";
+import SkyArt from "./SkyArt";
 import SessionDetailsModal from "./SessionDetailsModal";
 
 function getStartOfWeek(date: Date, weekStartsOn: number) {
@@ -22,20 +27,30 @@ function isSameDay(first: Date, second: Date) {
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-/** Phones list the days under each other, so today can be far below the fold. */
-function scrollToToday(element: HTMLElement | null) {
-    if (!element || window.matchMedia("(min-width: 1024px)").matches) return;
-    element.scrollIntoView({ behavior: "instant", block: "start" });
+const ROW_ICONS = { morning: Sun, afternoon: CloudSun, evening: MoonStar };
+
+type DaySession = { session: Session; completed: boolean; cancelled: boolean };
+
+/** Full hours without ":00", so the line stays short */
+const shortTime = (minutes: number) => (minutes % 60 === 0 ? String(minutes / 60) : minutesToTime(minutes));
+
+/** Phones show about three days at a time: slides the calendar sideways until today is the first one. */
+function slideToToday(today: HTMLElement | null) {
+    const scroller = today?.closest("[data-week-scroller]");
+    if (!today || !scroller) return;
+    const day = today.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    const isRtl = getComputedStyle(scroller).direction === "rtl";
+    scroller.scrollLeft += isRtl ? day.right - view.right : day.left - view.left;
 }
 
 export default function CalendarPageContent() {
     const t = useTranslations("CalendarPage");
-    const tSchedule = useTranslations("Schedule");
-    const tCancel = useTranslations("Cancel");
     const locale = useLocale();
     const isPersian = locale === "fa";
     const digits = useDigits();
     const weekStartsOn = isPersian ? 6 : 0;
+    const size = useCalendarSize();
 
     const { students, classes, isLoaded, version } = useAppData();
     // Known only in the browser; the page itself is built ahead of time.
@@ -48,10 +63,7 @@ export default function CalendarPageContent() {
     // Opening the page (or coming back to this week) brings today into view
     const showsToday = isLoaded && today !== null && weekOffset === 0;
     useEffect(() => {
-        const element = todayRef.current;
-        if (showsToday && element && element.getBoundingClientRect().top > window.innerHeight / 2) {
-            scrollToToday(element);
-        }
+        if (showsToday) slideToToday(todayRef.current);
     }, [showsToday]);
 
     const weekDates = useMemo(() => {
@@ -94,6 +106,78 @@ export default function CalendarPageContent() {
 
     const studentName = (id: number) => students.find((student) => student.id === id)?.name;
 
+    const isTodayDate = (date: Date) => today !== null && isSameDay(date, today);
+
+    const dayHead = (date: Date) => {
+        const isToday = isTodayDate(date);
+        return (
+            <div
+                aria-current={isToday ? "date" : undefined}
+                className={`border-b border-line px-1 py-3 text-center ${isToday ? "keep-colors bg-[#087F5B]" : "bg-mist"}`}
+            >
+                <p className={`flex items-center justify-center gap-1.5 text-sm font-semibold ${isToday ? "text-white" : "text-navy"}`}>
+                    {t(`weekdays.${DAY_NAMES[date.getDay()]}`)}
+                    {isToday && (
+                        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#087F5B] max-xl:hidden">
+                            {t("todayBadge")}
+                        </span>
+                    )}
+                </p>
+                <p className={`mt-1 text-base font-bold ${isToday ? "text-white" : "text-navy"}`}>
+                    {dateFormatter.format(date)}
+                </p>
+            </div>
+        );
+    };
+
+    const classCard = (entry: DaySession) => {
+        const item = classes.find((c) => c.id === entry.session.classId);
+        if (!item) return null;
+        return (
+            <ClassCard
+                key={entry.session.key}
+                {...entry}
+                item={item}
+                names={item.studentIds.map(studentName).filter(Boolean).join("، ")}
+                onOpen={() => setOpenSession(entry.session)}
+            />
+        );
+    };
+
+    /** The classes between two times, with the free time before, between and after them. */
+    const timeline = (shown: DaySession[], from: number, to: number, wholeDay: DaySession[]) => {
+        const gaps = freeGaps(wholeDay.map(({ session }) => session), from, to);
+        if (shown.length === 0 && gaps.length === 1 && gaps[0].from === from && gaps[0].to === to) {
+            return (
+                <p className="flex min-h-9 flex-1 items-center justify-center rounded-xl border border-dashed border-edge text-xs font-medium text-slate-500">
+                    {t("free")}
+                </p>
+            );
+        }
+
+        return [
+            ...shown.map((entry) => ({ at: timeToMinutes(entry.session.start), entry, gap: null })),
+            ...gaps.map((gap) => ({ at: gap.from, entry: null, gap })),
+        ]
+            .sort((a, b) => a.at - b.at)
+            .map(({ entry, gap }) => {
+                if (gap) {
+                    return (
+                        <p
+                            key={`free-${gap.from}`}
+                            className="flex flex-wrap items-center justify-center gap-x-1.5 px-1 text-[11px] text-slate-500"
+                        >
+                            {t("free")}
+                            <span className="font-semibold text-mint-dark">
+                                {t("range", { from: digits(shortTime(gap.from)), to: digits(shortTime(gap.to)) })}
+                            </span>
+                        </p>
+                    );
+                }
+                return classCard(entry);
+            });
+    };
+
     return (
         <div className="space-y-7">
             {/* Header */}
@@ -112,11 +196,21 @@ export default function CalendarPageContent() {
                     </p>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                <Segmented
+                    label={t("size")}
+                    value={size}
+                    onChange={setCalendarSize}
+                    options={[
+                        { value: "compact", label: t("compact"), icon: <Minimize2 size={16} /> },
+                        { value: "expanded", label: t("expanded"), icon: <Maximize2 size={16} /> },
+                    ]}
+                />
                 <button
                     type="button"
                     onClick={() => {
                         setWeekOffset(0);
-                        scrollToToday(todayRef.current);
+                        slideToToday(todayRef.current);
                     }}
                     className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                         weekOffset === 0
@@ -126,6 +220,7 @@ export default function CalendarPageContent() {
                 >
                     {t("goToToday")}
                 </button>
+                </div>
             </div>
 
             {/* Summary */}
@@ -163,87 +258,70 @@ export default function CalendarPageContent() {
                 {!isLoaded || !today ? (
                     <div className="p-16 text-center text-base text-slate-400">{t("loading")}</div>
                 ) : (
-                    // Days stack on phones and become 7 columns on large screens.
-                    <div className="grid grid-cols-1 divide-y divide-line lg:grid-cols-7 lg:divide-x lg:divide-y-0 lg:rtl:divide-x-reverse">
-                        {weekDates.map((date, index) => {
-                            const dayKey = DAY_NAMES[date.getDay()];
-                            const isToday = isSameDay(date, today);
-                            const daySessions = sessionsByDay[index];
-
-                            return (
+                    // Seven columns on every screen; on phones they slide sideways
+                    <div data-week-scroller className="overflow-x-auto overflow-y-hidden overscroll-x-contain">
+                        <div className="grid min-w-[47.25rem] grid-cols-7">
+                            {weekDates.map((date) => (
                                 <div
-                                    key={dayKey}
-                                    ref={isToday ? todayRef : undefined}
-                                    aria-current={isToday ? "date" : undefined}
-                                    className={`scroll-mt-24 lg:min-h-[390px] ${isToday ? "bg-mint/10 ring-2 ring-inset ring-mint" : "bg-white"}`}
+                                    key={DAY_NAMES[date.getDay()]}
+                                    ref={isTodayDate(date) ? todayRef : undefined}
+                                    className="border-s border-line first:border-s-0"
                                 >
-                                    <div
-                                        className={`flex items-center justify-between border-b border-line p-3 lg:block lg:text-center ${isToday ? "keep-colors bg-[#087F5B]" : "bg-mist"}`}
-                                    >
-                                        <p className={`flex items-center gap-2 text-sm font-semibold lg:flex-wrap lg:justify-center lg:gap-1.5 ${isToday ? "text-white" : "text-slate-600"}`}>
-                                            {t(`weekdays.${dayKey}`)}
-                                            {isToday && (
-                                                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#087F5B]">
-                                                    {t("todayBadge")}
-                                                </span>
-                                            )}
-                                        </p>
-                                        <p className={`text-base font-bold lg:mt-1 ${isToday ? "text-white" : "text-slate-700"}`}>
-                                            {dateFormatter.format(date)}
-                                        </p>
-                                    </div>
-
-                                    <div className="anim-stagger space-y-2 p-2">
-                                        {daySessions.length > 0 ? (
-                                            daySessions.map(({ session, completed, cancelled }) => {
-                                                const item = classes.find((c) => c.id === session.classId);
-                                                if (!item) return null;
-
-                                                return (
-                                                    <button
-                                                        key={session.key}
-                                                        type="button"
-                                                        onClick={() => setOpenSession(session)}
-                                                        className={`w-full rounded-xl border p-3 text-start transition hover:border-navy ${cancelled ? "border-red-200 bg-red-50" : completed ? "border-emerald-200 bg-emerald-50/60" : "border-edge bg-mist hover:bg-soft"}`}
-                                                    >
-                                                        <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-navy">
-                                                            {cancelled ? (
-                                                                <CalendarX2 size={14} className="text-red-700" />
-                                                            ) : completed ? (
-                                                                <CheckCircle2 size={14} className="text-emerald-600" />
-                                                            ) : (
-                                                                <Clock3 size={14} />
-                                                            )}
-                                                            <span dir="ltr" className={cancelled ? "line-through" : undefined}>{digits(`${session.start} – ${session.end}`)}</span>
-                                                        </div>
-
-                                                        <p className="text-sm font-bold leading-6 text-navy">{item.name}</p>
-                                                        <p className="mt-0.5 text-xs text-slate-600">
-                                                            {item.studentIds.map(studentName).filter(Boolean).join("، ")}
-                                                        </p>
-
-                                                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-                                                            {cancelled && (
-                                                                <span className="whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 font-bold text-[#FFFFFF]">
-                                                                    {tCancel("cancelled")}
-                                                                </span>
-                                                            )}
-                                                            <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-navy">{item.level}</span>
-                                                            <span className="flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-slate-600">
-                                                                {item.location === "online" ? <Video size={11} /> : <MapPin size={11} />}
-                                                                {tSchedule(item.location)}
-                                                            </span>
-                                                        </div>
-                                                    </button>
-                                                );
-                                            })
-                                        ) : (
-                                            <p className="py-3 text-center text-sm text-slate-300 lg:py-8">—</p>
-                                        )}
-                                    </div>
+                                    {dayHead(date)}
                                 </div>
-                            );
-                        })}
+                            ))}
+
+                            {size === "compact"
+                                ? weekDates.map((date, index) => (
+                                      <div
+                                          key={DAY_NAMES[date.getDay()]}
+                                          className={`anim-stagger flex min-w-0 flex-col gap-2 border-s border-line p-1.5 pb-3 ${isTodayDate(date) ? "bg-mint/10" : ""}`}
+                                      >
+                                          {sessionsByDay[index].length > 0 ? (
+                                              sessionsByDay[index].map(classCard)
+                                          ) : (
+                                              <p className="py-6 text-center text-sm text-slate-300">—</p>
+                                          )}
+                                      </div>
+                                  ))
+                                : // One row per part of the day, so a class always sits at its own
+                                  // height and an empty place is free time
+                                  DAY_ROWS.map((row) => {
+                                      const cells = sessionsByDay.map((day) =>
+                                          day.filter(({ session }) => rowOf(session.start) === row.key)
+                                      );
+                                      const isEmpty = cells.every((cell) => cell.length === 0);
+                                      const RowIcon = ROW_ICONS[row.key];
+
+                                      return (
+                                          <Fragment key={row.key}>
+                                              <div className="col-span-7 border-b border-line bg-mist text-xs text-slate-500">
+                                                  {/* The label stays in view while the days slide */}
+                                                  <div className="sticky start-0 flex w-fit items-center gap-2 px-4 py-1.5">
+                                                      <RowIcon size={14} />
+                                                      <span className="font-bold text-navy">{t(`rows.${row.key}`)}</span>
+                                                      <span>
+                                                          {t("range", { from: digits(row.from / 60), to: digits(row.to / 60) })}
+                                                      </span>
+                                                      {isEmpty && (
+                                                          <span className="font-semibold text-mint-dark">{t("rowFree")}</span>
+                                                      )}
+                                                  </div>
+                                              </div>
+
+                                              {!isEmpty &&
+                                                  weekDates.map((date, index) => (
+                                                      <div
+                                                          key={DAY_NAMES[date.getDay()]}
+                                                          className={`anim-stagger flex min-w-0 flex-col gap-1.5 border-b border-s border-line p-1.5 ${isTodayDate(date) ? "bg-mint/10" : ""}`}
+                                                      >
+                                                          {timeline(cells[index], row.from, row.to, sessionsByDay[index])}
+                                                      </div>
+                                                  ))}
+                                          </Fragment>
+                                      );
+                                  })}
+                        </div>
                     </div>
                 )}
 
@@ -260,6 +338,64 @@ export default function CalendarPageContent() {
                 <SessionDetailsModal key={openSession.key} session={openSession} onClose={() => setOpenSession(null)} />
             )}
         </div>
+    );
+}
+
+function ClassCard({
+    session,
+    completed,
+    cancelled,
+    item,
+    names,
+    onOpen,
+}: DaySession & { item: TeachingClass; names: string; onOpen: () => void }) {
+    const tSchedule = useTranslations("Schedule");
+    const tCancel = useTranslations("Cancel");
+    const digits = useDigits();
+
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            data-part={cancelled ? undefined : dayPartOf(session.start)}
+            className={`class-card w-full px-2.5 py-2 text-start ${cancelled ? "is-cancelled" : "sky-card"}`}
+        >
+            <div className="mb-0.5 flex items-center justify-between gap-1 text-sm font-bold text-navy">
+                <span dir="ltr" className={`leading-tight ${cancelled ? "line-through" : ""}`}>
+                    <span className="block text-base">{digits(session.start)}</span>
+                    <span className="block text-xs font-medium text-slate-600">{digits(session.end)}</span>
+                </span>
+                {cancelled ? (
+                    <CalendarX2 size={16} className="shrink-0 text-red-700" />
+                ) : (
+                    <span className="-mb-2 -me-2 -mt-2 max-xl:[&>svg]:h-11 max-xl:[&>svg]:w-11">
+                        <SkyArt part={dayPartOf(session.start)} size={64} />
+                    </span>
+                )}
+            </div>
+
+            <p className="line-clamp-2 text-[13px] font-bold leading-5 text-navy" title={item.name}>{item.name}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+                {/* There is no room for words, so a small icon says where it is */}
+                <span className="shrink-0" title={tSchedule(item.location)}>
+                    {item.location === "online" ? <Video size={12} /> : <MapPin size={12} />}
+                </span>
+                <span className="truncate">{names}</span>
+            </p>
+
+            {cancelled ? (
+                <p className="mt-1 w-fit whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
+                    {tCancel("cancelled")}
+                </p>
+            ) : (
+                completed && (
+                    <p className="mt-1 flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-[#087F5B] px-1.5 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
+                        <CheckCircle2 size={12} />
+                        {tSchedule("completed")}
+                    </p>
+                )
+            )}
+        </button>
     );
 }
 

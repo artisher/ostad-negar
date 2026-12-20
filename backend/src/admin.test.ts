@@ -142,7 +142,8 @@ describe("admin panel", () => {
         assert.equal(teacher.status, "trial");
 
         assert.equal((await grant(target.user.id, { days: 0 })).status, 400);
-        assert.equal((await grant(target.user.id, { days: 400 })).status, 400);
+        assert.equal((await grant(target.user.id, { days: 36_501 })).status, 400);
+        assert.equal((await grant(target.user.id, { days: 1000 })).status, 200);
         assert.equal((await grant(99999, { days: 5 })).status, 404);
     });
 });

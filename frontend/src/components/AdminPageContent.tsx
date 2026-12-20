@@ -18,7 +18,9 @@ import {
     X,
 } from "lucide-react";
 import AnimatedNumber from "./AnimatedNumber";
+import { toLatinDigits } from "./AuthParts";
 import { Link } from "@/i18n/navigation";
+import { localDigits } from "@/lib/site";
 import { useAppData } from "@/lib/useAppData";
 import {
     ApiError,
@@ -458,12 +460,15 @@ function Table({ head, empty, children }: { head: string[]; empty: string | null
     );
 }
 
+/** Must match MAX_GRANT_DAYS in backend/src/validation.ts */
+const MAX_GIFT_DAYS = 36_500;
+
 export function GiftDialog({
     teacher,
     onClose,
     onDone,
 }: {
-    teacher: Pick<Teacher, "id" | "name">;
+    teacher: Pick<Teacher, "id" | "name" | "subscriptionUntil">;
     onClose: () => void;
     onDone: (overview: AdminOverview, days: number) => void;
 }) {
@@ -471,7 +476,14 @@ export function GiftDialog({
     const tErrors = useTranslations("Errors");
     const locale = useLocale();
     const numberFormat = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US");
-    const [days, setDays] = useState(30);
+    const [daysText, setDaysText] = useState("30");
+    const days = Number(daysText);
+    const isValid = days >= 1 && days <= MAX_GIFT_DAYS;
+    // The same sum as the server: after the current end, or from now if it is over
+    const [openedAt] = useState(() => Date.now());
+    const endsAt = new Date(
+        Math.max(teacher.subscriptionUntil ? Date.parse(teacher.subscriptionUntil) : 0, openedAt) + days * 86_400_000
+    );
     const [note, setNote] = useState("");
     const [isBusy, setIsBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -523,11 +535,11 @@ export function GiftDialog({
                     {t("giftDays")}
                 </label>
                 <div className="mb-3 flex flex-wrap gap-2">
-                    {[7, 14, 30, 90].map((value) => (
+                    {[7, 30, 90, 180, 365].map((value) => (
                         <button
                             key={value}
                             type="button"
-                            onClick={() => setDays(value)}
+                            onClick={() => setDaysText(String(value))}
                             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                                 days === value ? "bg-navy text-white" : "border border-line text-slate-600 hover:bg-slate-50"
                             }`}
@@ -538,14 +550,25 @@ export function GiftDialog({
                 </div>
                 <input
                     id="gift-days"
-                    type="number"
-                    min={1}
-                    max={365}
+                    inputMode="numeric"
+                    autoComplete="off"
                     dir="ltr"
-                    value={days}
-                    onChange={(event) => setDays(Number(event.target.value))}
-                    className="form-select mb-4"
+                    value={localDigits(daysText, locale)}
+                    onChange={(event) => setDaysText(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 5))}
+                    aria-describedby="gift-until"
+                    className="form-select"
                 />
+                <p id="gift-until" aria-live="polite" className="mb-4 mt-2 min-h-5 text-xs text-slate-500">
+                    {isValid
+                        ? t("giftUntil", {
+                              date: new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                              }).format(endsAt),
+                          })
+                        : daysText && tErrors("daysRange")}
+                </p>
 
                 <label htmlFor="gift-note" className="mb-2 block text-sm font-medium text-navy">
                     {t("giftNote")}
@@ -569,7 +592,7 @@ export function GiftDialog({
                 <div className="mt-6 flex gap-3">
                     <button
                         type="submit"
-                        disabled={isBusy || !Number.isInteger(days) || days < 1 || days > 365}
+                        disabled={isBusy || !isValid}
                         className="flex-1 rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white hover:bg-navy-2 disabled:opacity-40"
                     >
                         {t("giftSubmit")}

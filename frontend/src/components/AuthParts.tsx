@@ -198,7 +198,7 @@ export function ResendCode({ waitSeconds, onResend }: { waitSeconds: number; onR
     );
 }
 
-const toLatinDigits = (value: string) =>
+export const toLatinDigits = (value: string) =>
     value
         .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
         .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));

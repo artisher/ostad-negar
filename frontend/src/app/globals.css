@@ -66,6 +66,53 @@ html.dark .app-shell .level-badge[data-level="B2"] { color: #C4B5FD; }
 html.dark .app-shell .level-badge[data-level="C1"] { color: #FDBA74; }
 html.dark .app-shell .level-badge[data-level="C2"] { color: #F9A8D4; }
 
+/* ---------- Calendar ----------
+   A class card has the colours of the sky at its time (see lib/dayPart). */
+.class-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--card-edge);
+  border-radius: 1rem;
+  background: linear-gradient(165deg, var(--card-from), var(--card-to));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--card-shine, 0.75)),
+    0 1px 2px rgb(11 31 59 / 0.08),
+    0 10px 18px -8px var(--card-shadow);
+}
+.class-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--card-shine, 0.75)),
+    0 2px 4px rgb(11 31 59 / 0.08),
+    0 18px 26px -10px var(--card-shadow);
+}
+.class-card.is-cancelled {
+  --card-from: var(--color-red-50);
+  --card-to: var(--color-red-50);
+  --card-edge: var(--color-red-200);
+  --card-shadow: transparent;
+}
+
+[data-part="morning"] { --card-from: #FCF6E6; --card-to: #F6E4BC; --card-edge: #EBD8AC; --card-shadow: rgb(150 115 40 / 0.35); }
+[data-part="afternoon"] { --card-from: #E6F0F8; --card-to: #C3DAEC; --card-edge: #B3CDE1; --card-shadow: rgb(50 95 135 / 0.35); }
+[data-part="evening"] { --card-from: #F9E7DA; --card-to: #EBC3B5; --card-edge: #E2B8AA; --card-shadow: rgb(150 80 65 / 0.35); }
+[data-part="night"] { --card-from: #1A2340; --card-to: #33415F; --card-edge: #34415F; --card-shadow: rgb(20 30 60 / 0.5); --card-shine: 0.15; }
+.sky-card {
+  --color-slate-600: #33415C;
+  --color-white: rgb(255 255 255 / 0.6);
+}
+.sky-card[data-part="night"],
+html.dark .app-shell .sky-card {
+  --color-navy: #FFFFFF;
+  --color-slate-600: #DCE2F5;
+  --color-white: rgb(255 255 255 / 0.16);
+}
+html.dark .app-shell .class-card { --card-shine: 0.14; --card-shadow: rgb(0 0 0 / 0.6); }
+html.dark .app-shell [data-part="morning"] { --card-from: #4A4028; --card-to: #3C3424; --card-edge: #5C5033; }
+html.dark .app-shell [data-part="afternoon"] { --card-from: #28455E; --card-to: #20374D; --card-edge: #375872; }
+html.dark .app-shell [data-part="evening"] { --card-from: #553932; --card-to: #432E31; --card-edge: #684840; }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

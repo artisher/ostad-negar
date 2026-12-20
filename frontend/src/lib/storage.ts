@@ -460,6 +460,11 @@ export async function getAuthOptions() {
     return api<{ smsVerification: boolean }>("GET", "/auth/options");
 }
 
+/** Whether this browser is signed in, for the public pages. */
+export async function getLoginStatus() {
+    return (await api<{ loggedIn: boolean }>("GET", "/auth/status")).loggedIn;
+}
+
 /**
  * Texts a 6-digit code to the phone. sent is false for numbers outside Iran
  * at sign-up, which don't need a code.

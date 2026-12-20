@@ -2,8 +2,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { logout } from "@/lib/storage";
 import { useAppData } from "@/lib/useAppData";
 import { usePathname } from "next/navigation";
@@ -246,7 +246,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}
 }
 
 function LogoutButton({ label, busyLabel }: { label: string; busyLabel: string }) {
-    const router = useRouter();
+    const locale = useLocale();
     const [isBusy, setIsBusy] = useState(false);
 
     async function handleLogout() {
@@ -254,7 +254,8 @@ function LogoutButton({ label, busyLabel }: { label: string; busyLabel: string }
         try {
             await logout();
         } finally {
-            router.replace("/login");
+            // A full page load, so nothing of the signed-in app stays in memory
+            window.location.replace(`/${locale}/login`);
         }
     }
 

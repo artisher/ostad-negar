@@ -306,7 +306,18 @@
         },
         "todayBadge": "Today",
         "todayIs": "Today is",
-        "goToToday": "Go to today"
+        "goToToday": "Go to today",
+        "size": "Calendar size",
+        "compact": "Compact",
+        "expanded": "Full",
+        "free": "Free",
+        "rowFree": "Free all week",
+        "range": "{from} – {to}",
+        "rows": {
+            "morning": "Morning",
+            "afternoon": "Afternoon",
+            "evening": "Evening and night"
+        }
     },
     "Session": {
         "close": "Close",
@@ -357,7 +368,7 @@
     "Common": {
         "brand": "OstadNegar",
         "features": "Features",
-        "openApp": "Open dashboard",
+        "openApp": "My panel",
         "language": "فارسی",
         "languageLabel": "Switch to Persian",
         "login": "Log in",
@@ -589,7 +600,7 @@
         "subscriptionRequired": "Your subscription has ended. Renew it on the My Subscription page to keep working.",
         "paymentUnavailable": "Online payment is not available right now. Please try again later.",
         "paymentFailed": "Couldn't connect to Zarinpal. Please try again.",
-        "daysRange": "Days must be between 1 and 365.",
+        "daysRange": "Days must be between 1 and 36,500.",
         "accountBlocked": "Your account has been blocked.",
         "cannotBlockAdmin": "Admin accounts can't be blocked.",
         "samePassword": "The new password must be different from the temporary one.",
@@ -680,7 +691,8 @@
         "empty": "Nothing to show.",
         "giftTitle": "Gift days to {name}",
         "giftHint": "Days are added to the end of the current subscription, or counted from today if it has ended.",
-        "giftDays": "How many days?",
+        "giftDays": "How many days? (any number)",
+        "giftUntil": "The subscription will run until {date}.",
         "giftNote": "Note (optional)",
         "giftNotePlaceholder": "e.g. making up for downtime",
         "giftSubmit": "Give days",

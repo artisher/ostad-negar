@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
-import { openDatabase } from "./db.js";
+import { type DB, openDatabase } from "./db.js";
 
 let server: Server;
 let base: string;
+let db: DB;
 let phoneCounter = 0;
 
 before(async () => {
-    server = createApp(openDatabase(":memory:"), { registerLimit: 1000 }).listen(0);
+    db = openDatabase(":memory:");
+    server = createApp(db, { registerLimit: 1000 }).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 });
@@ -171,4 +173,39 @@ test("renaming a student renames only the private classes named after them", asy
         "Sara Mohammadi · English B2",
         "Sara · group",
     ]);
+});
+
+describe("staying signed in", () => {
+    const daysLeft = (iso: string) => (Date.parse(iso) - Date.now()) / 86_400_000;
+
+    test("using the app starts the login's time again, at most once a day", async () => {
+        const { raw } = await teacher();
+        const last = () =>
+            db.prepare("SELECT rowid AS id, expires_at FROM sessions ORDER BY rowid DESC").get() as {
+                id: number;
+                expires_at: string;
+            };
+        assert.ok(daysLeft(last().expires_at) > 89);
+        assert.equal((await raw("GET", "/data")).headers.get("set-cookie"), null);
+
+        const { id } = last();
+        const soon = new Date(Date.now() + 2 * 86_400_000).toISOString();
+        db.prepare("UPDATE sessions SET expires_at = ? WHERE rowid = ?").run(soon, id);
+        const renewed = await raw("GET", "/data");
+        assert.equal(renewed.status, 200);
+        assert.match(renewed.headers.get("set-cookie") ?? "", /ostadyar_session=.+HttpOnly/);
+        assert.ok(daysLeft(last().expires_at) > 89);
+
+        // A login that is already over is not brought back
+        db.prepare("UPDATE sessions SET expires_at = '2000-01-01T00:00:00.000Z' WHERE rowid = ?").run(id);
+        assert.equal((await raw("GET", "/data")).status, 401);
+    });
+
+    test("the public pages can ask whether someone is signed in", async () => {
+        const { call } = await teacher();
+        assert.deepEqual((await call("GET", "/auth/status")).json, { loggedIn: true });
+        await call("POST", "/auth/logout", {});
+        assert.deepEqual((await call("GET", "/auth/status")).json, { loggedIn: false });
+        assert.deepEqual(await (await fetch(`${base}/auth/status`)).json(), { loggedIn: false });
+    });
 });

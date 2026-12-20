@@ -10,7 +10,9 @@ const scrypt = promisify(crypto.scrypt) as (
 ) => Promise<Buffer>;
 
 export const SESSION_COOKIE = "ostadyar_session";
-const SESSION_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long a login lasts after the last visit; every visit starts it again. */
+const SESSION_DAYS = 90;
 
 // ---------- Passwords ----------
 
@@ -55,7 +57,7 @@ const hashToken = (token: string) => crypto.createHash("sha256").update(token).d
 /** Creates a session and returns the token for the cookie (only its hash is stored). */
 export function createSession(db: DB, userId: number) {
     const token = crypto.randomBytes(32).toString("base64url");
-    const expires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+    const expires = new Date(Date.now() + SESSION_DAYS * DAY_MS);
 
     db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(
         hashToken(token),
@@ -80,13 +82,29 @@ export function deleteOtherSessions(db: DB, userId: number, keepToken: string) {
 function findSessionUser(db: DB, token: string) {
     return db
         .prepare(
-            `SELECT users.id, users.phone, users.name
+            `SELECT users.id, users.phone, users.name, sessions.expires_at
              FROM sessions JOIN users ON users.id = sessions.user_id
              WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.blocked_at IS NULL`
         )
         .get(hashToken(token), new Date().toISOString()) as
-        | { id: number; phone: string; name: string }
+        | { id: number; phone: string; name: string; expires_at: string }
         | undefined;
+}
+
+/** True when the token belongs to a login that still works. */
+export function isLoggedIn(db: DB, token: unknown) {
+    return typeof token === "string" && findSessionUser(db, token) !== undefined;
+}
+
+/**
+ * Keeps people who use the app signed in: starts the login's time again, at
+ * most once a day so most requests don't write anything.
+ */
+function renewSession(db: DB, res: Response, token: string, expiresAt: string) {
+    if (Date.parse(expiresAt) > Date.now() + (SESSION_DAYS - 1) * DAY_MS) return;
+    const expires = new Date(Date.now() + SESSION_DAYS * DAY_MS);
+    db.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").run(expires.toISOString(), hashToken(token));
+    setSessionCookie(res, token, expires);
 }
 
 export function setSessionCookie(res: Response, token: string, expires: Date) {
@@ -112,13 +130,15 @@ export type AuthedRequest = Request & {
 export function requireAuth(db: DB) {
     return (req: Request, res: Response, next: NextFunction) => {
         const token = req.cookies?.[SESSION_COOKIE];
-        const user = typeof token === "string" ? findSessionUser(db, token) : undefined;
+        const found = typeof token === "string" ? findSessionUser(db, token) : undefined;
 
-        if (!user) {
+        if (!found) {
             res.status(401).json({ error: "unauthorized" });
             return;
         }
 
+        const { expires_at: expiresAt, ...user } = found;
+        renewSession(db, res, token, expiresAt);
         (req as AuthedRequest).user = user;
         (req as AuthedRequest).sessionToken = token;
         next();

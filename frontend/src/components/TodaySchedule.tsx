@@ -8,6 +8,8 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useAppData, useNowMinutes } from "@/lib/useAppData";
 import { getSessionsForDate, isSessionCancelled, isSessionCompleted, timeToMinutes, type Session } from "@/lib/storage";
 import { useCancelSession } from "@/lib/useCancelSession";
+import { dayPartOf } from "@/lib/dayPart";
+import SkyArt from "./SkyArt";
 import SessionDetailsModal from "./SessionDetailsModal";
 import QuickReport from "./QuickReport";
 import { localDigits } from "@/lib/site";
@@ -149,6 +151,15 @@ export default function TodaySchedule({
                                         <p className={`text-lg font-bold ${cancelled ? "text-slate-500 line-through" : "text-navy"}`}>{localDigits(session.start, locale)}</p>
                                         <p className="mt-0.5 text-sm text-slate-500">{localDigits(session.end, locale)}</p>
                                     </div>
+
+                                    {!cancelled && (
+                                        <span
+                                            data-part={dayPartOf(session.start)}
+                                            className="class-card hidden h-14 w-14 shrink-0 items-center justify-center sm:flex"
+                                        >
+                                            <SkyArt part={dayPartOf(session.start)} size={46} />
+                                        </span>
+                                    )}
 
                                     <div
                                         className={`w-1 self-stretch rounded-full ${cancelled ? "bg-red-500" : completed ? "bg-emerald-500" : needsReport ? "bg-amber-500" : "bg-navy"}`}

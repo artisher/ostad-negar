@@ -24,6 +24,15 @@ export default function proxy(request: NextRequest) {
             url.searchParams.set("next", rest + request.nextUrl.search);
             return NextResponse.redirect(url);
         }
+
+        // Already logged in: don't ask for the password again. If the login
+        // turns out to be over, the app removes the cookie and comes back here.
+        if ((rest === "/login" || rest === "/register") && request.cookies.has(SESSION_COOKIE)) {
+            const next = request.nextUrl.searchParams.get("next");
+            return NextResponse.redirect(
+                new URL(`/${locale}${next && /^\/[^/\\]/.test(next) ? next : "/dashboard"}`, request.url)
+            );
+        }
     }
 
     return intlMiddleware(request);

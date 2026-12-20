@@ -18,7 +18,7 @@ export default function Segmented<T extends string>({
                     type="button"
                     aria-pressed={option.value === value}
                     onClick={() => onChange(option.value)}
-                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                    className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
                         option.value === value ? "bg-navy text-white" : "text-slate-600 hover:bg-white"
                     }`}
                 >

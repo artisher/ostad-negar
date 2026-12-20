@@ -236,8 +236,11 @@ export const checkoutSchema = z.object({
     locale: z.enum(["fa", "en"]).default("fa"),
 });
 
+/** 100 years: no real limit, it only keeps the end date a valid one. */
+const MAX_GRANT_DAYS = 36_500;
+
 export const grantSchema = z.object({
-    days: z.number().int().min(1, "daysRange").max(365, "daysRange"),
+    days: z.number().int().min(1, "daysRange").max(MAX_GRANT_DAYS, "daysRange"),
     note: z.string().trim().max(200).default(""),
 });
 

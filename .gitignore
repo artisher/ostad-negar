@@ -19,6 +19,7 @@ backend/data/
 # Private notes and third-party docs (this repository is public)
 DEMO-ACCOUNT.md
 docs/farazsms-api.txt
+docs/server-private.md
 
 # Archives and local tools
 *.rar

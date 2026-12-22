@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
-    LANGUAGES,
     LEVELS,
     addStudent,
     deleteStudent,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
+import LanguageField, { chosenLanguage, isLongList, languageChoices } from "./LanguageField";
 import LevelBadge from "./LevelBadge";
 import { isEmail, isPhone, latinDigits } from "@/lib/validate";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
@@ -41,7 +41,7 @@ export default function StudentsPageContent() {
 
     // Read straight from storage, so this page never saves a stale copy
     // over changes made on another page or in another tab.
-    const { students, classes } = useAppData();
+    const { user, students, classes } = useAppData();
     const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
     const [search, setSearch] = useState("");
     const [isSaving, setIsSaving] = useState(false);
@@ -57,18 +57,26 @@ export default function StudentsPageContent() {
         name: "",
         phone: "",
         email: "",
-        language: "English",
+        language: "",
         level: "A1",
         // Only the digits, as text while typing
         sessionFee: "",
     });
+
+    const languages = languageChoices(
+        user?.languages,
+        students.find((student) => student.id === editingStudentId)?.language
+    );
+    const language = chosenLanguage(newStudent.language, languages);
+    // The filter only lists languages that some student has
+    const usedLanguages = [...new Set(students.map((student) => student.language))];
 
     const errors = {
         name: newStudent.name.trim() ? null : t("nameRequired"),
         phone: !newStudent.phone.trim() ? t("phoneRequired") : isPhone(newStudent.phone) ? null : t("phoneInvalid"),
         email: !newStudent.email.trim() || isEmail(newStudent.email) ? null : t("emailInvalid"),
     };
-    const hasErrors = Boolean(errors.name || errors.phone || errors.email);
+    const hasErrors = Boolean(errors.name || errors.phone || errors.email || !language);
 
     const filteredStudents = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -117,7 +125,7 @@ export default function StudentsPageContent() {
             name: "",
             phone: "",
             email: "",
-            language: "English",
+            language: "",
             level: "A1",
             sessionFee: "",
         });
@@ -128,6 +136,7 @@ export default function StudentsPageContent() {
 
         const details = {
             ...newStudent,
+            language,
             name: newStudent.name.trim(),
             phone: newStudent.phone.trim(),
             email: newStudent.email.trim(),
@@ -314,7 +323,7 @@ export default function StudentsPageContent() {
                                 className="min-w-0 flex-1 bg-transparent py-3 text-sm text-navy outline-none sm:min-w-28"
                             >
                                 <option value="all">{t("allLanguages")}</option>
-                                {LANGUAGES.map((language) => (
+                                {usedLanguages.map((language) => (
                                     <option key={language} value={language}>{language}</option>
                                 ))}
                             </select>
@@ -568,26 +577,14 @@ export default function StudentsPageContent() {
                                 <FieldError>{showErrors && errors.email}</FieldError>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="mb-2 block text-sm font-medium text-navy">
-                                        {t("language")} <span className="text-red-500" aria-hidden>*</span>
-                                    </label>
-                                    <select
-                                        value={newStudent.language}
-                                        onChange={(e) =>
-                                            setNewStudent({
-                                                ...newStudent,
-                                                language: e.target.value,
-                                            })
-                                        }
-                                        className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-navy"
-                                    >
-                                        {LANGUAGES.map((language) => (
-                                            <option key={language} value={language}>{language}</option>
-                                        ))}
-                                    </select>
-                                </div>
+                            <div className={`grid gap-3 ${isLongList(languages) ? "grid-cols-2" : ""}`}>
+                                <LanguageField
+                                    label={t("language")}
+                                    choices={languages}
+                                    value={language}
+                                    onChange={(value) => setNewStudent({ ...newStudent, language: value })}
+                                    showError={showErrors}
+                                />
 
                                 <div>
                                     <label className="mb-2 block text-sm font-medium text-navy">

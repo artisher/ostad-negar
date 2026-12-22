@@ -524,7 +524,7 @@
         "theme_auto": "Auto",
         "themeHint": "\"Auto\" follows your phone or computer. This choice is saved on this device only.",
         "teachingLanguages": "Languages you teach",
-        "teachingLanguagesHint": "The sentence of the day on your dashboard is in these languages.",
+        "teachingLanguagesHint": "Classes and students only offer these. The sentence of the day uses them too.",
         "importConfirmButton": "Restore",
         "resetConfirmButton": "Erase everything",
         "photo": "Profile photo",
@@ -577,7 +577,7 @@
         "resetButton": "Save password and sign in",
         "forgotUnavailable": "Reset by SMS isn't available yet. <link>Contact support</link> and we'll make you a temporary password.",
         "languages": "Which languages do you teach?",
-        "languagesHint": "Teach more than one? Pick them all."
+        "languagesHint": "Teach more than one? Pick them all. Your classes will use these."
     },
     "Errors": {
         "network": "Can't reach the server. Check your internet connection.",
@@ -860,7 +860,9 @@
         "Arabic": "Arabic",
         "Russian": "Russian",
         "Chinese": "Chinese",
-        "Persian": "Persian"
+        "Persian": "Persian",
+        "choose": "Choose",
+        "required": "Choose the language"
     },
     "Daily": {
         "title": "Sentence of the day",

@@ -40,7 +40,7 @@ function describeSchedule(schedule: ScheduleItem[], words: Words, locale: string
  * The API relies on "<student> · " at the start when a student is renamed.
  */
 export function automaticClassNames(item: ClassDetails, studentName: string, words: Words, locale: string) {
-    const subject = `${item.language} ${item.level}`;
+    const subject = `${item.language} ${item.level}`.trim();
     const times = describeSchedule(item.schedule, words, locale);
     const join = (...parts: string[]) => parts.filter(Boolean).join(" · ").slice(0, MAX_LENGTH).trim();
 

@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { localDigits } from "@/lib/site";
 import { automaticClassNames } from "@/lib/className";
 import {
-    LANGUAGES,
     LEVELS,
     WEEK_DAYS_FROM_SATURDAY,
     addClass,
@@ -40,6 +39,7 @@ import {
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
 import ClassStudentPicker from "./ClassStudentPicker";
+import LanguageField, { chosenLanguage, isLongList, languageChoices } from "./LanguageField";
 import LevelBadge from "./LevelBadge";
 import Segmented from "./Segmented";
 import TimeSelect from "./TimeSelect";
@@ -50,10 +50,12 @@ const weekDays = WEEK_DAYS_FROM_SATURDAY;
 const emptyForm = {
     /** null = our automatic name; text = written by the teacher */
     name: null as string | null,
-    language: "English",
+    /** "" = not chosen yet (see chosenLanguage) */
+    language: "",
     level: "A1",
     /** True once the teacher picked these; until then they follow the student */
-    subjectChosen: false,
+    languageChosen: false,
+    levelChosen: false,
     type: "private" as ClassType,
     location: "online" as ClassLocation,
     meetingLink: "",
@@ -85,7 +87,7 @@ export default function ClassesPageContent() {
     const tWeek = useTranslations("StudentProfile.weekdays");
     const locale = useLocale();
     const num = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
-    const { students, classes, isLoaded } = useAppData();
+    const { user, students, classes, isLoaded } = useAppData();
     useHashTarget(isLoaded, (id) => [id.replace("class-", "class-m-")]);
 
     const [editingClassId, setEditingClassId] = useState<number | null>(null);
@@ -150,7 +152,12 @@ export default function ClassesPageContent() {
             locale
         );
     const isUsed = (name: string) => classes.some((item) => item.id !== editingClassId && item.name === name);
-    const suggestions = autoNames(form);
+    const languages = languageChoices(
+        user?.languages,
+        classes.find((item) => item.id === editingClassId)?.language
+    );
+    const language = chosenLanguage(form.language, languages);
+    const suggestions = autoNames({ ...form, language });
     const autoName = suggestions.find((name) => !isUsed(name)) ?? suggestions[suggestions.length - 1];
     const className = form.name?.trim() || autoName;
     const isNameTaken = isUsed(className);
@@ -164,7 +171,7 @@ export default function ClassesPageContent() {
     );
 
     const daysMissing = form.schedule.length === 0;
-    const canSave = !daysMissing && !hasInvalidTime && conflicts.length === 0;
+    const canSave = language !== "" && !daysMissing && !hasInvalidTime && conflicts.length === 0;
 
     /** Ends before it starts, or overlaps another class: marked red right away. */
     const isWrongSlot = (slot: ScheduleItem) =>
@@ -254,7 +261,8 @@ export default function ClassesPageContent() {
             name: autoNames(item).includes(item.name) ? null : item.name,
             language: item.language,
             level: item.level,
-            subjectChosen: true,
+            languageChosen: true,
+            levelChosen: true,
             type: item.type,
             location: item.location,
             meetingLink: item.meetingLink,
@@ -281,12 +289,16 @@ export default function ClassesPageContent() {
 
             // The class starts with the language and level of its (first) student
             const student = students.find((item) => item.id === studentId);
-            const follows = !prev.subjectChosen && student && (prev.type === "private" || prev.studentIds.length === 0);
+            const leads = student && (prev.type === "private" || prev.studentIds.length === 0);
 
             // A private class has exactly one student
             return {
                 ...prev,
-                ...(follows ? { language: student.language, level: student.level } : {}),
+                // Only a language this teacher teaches
+                ...(leads && !prev.languageChosen && languages.includes(student.language)
+                    ? { language: student.language }
+                    : {}),
+                ...(leads && !prev.levelChosen ? { level: student.level } : {}),
                 studentIds: prev.type === "private" ? [studentId] : [...prev.studentIds, studentId],
             };
         });
@@ -305,7 +317,7 @@ export default function ClassesPageContent() {
 
         const details = {
             name: className,
-            language: form.language,
+            language,
             level: form.level,
             type: form.type,
             location: form.location,
@@ -646,23 +658,19 @@ export default function ClassesPageContent() {
                                             onToggle={toggleStudent}
                                         />
                                     </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <FormField label={t("language")} mark="required">
-                                        <select
-                                            value={form.language}
-                                            onChange={(e) => setForm({ ...form, language: e.target.value, subjectChosen: true })}
-                                            className="form-select"
-                                        >
-                                            {LANGUAGES.map((language) => (
-                                                <option key={language}>{language}</option>
-                                            ))}
-                                        </select>
-                                    </FormField>
+                                <div className={`grid gap-3 ${isLongList(languages) ? "grid-cols-2" : ""}`}>
+                                    <LanguageField
+                                        label={t("language")}
+                                        choices={languages}
+                                        value={language}
+                                        onChange={(value) => setForm({ ...form, language: value, languageChosen: true })}
+                                        showError={showErrors}
+                                    />
 
                                     <FormField label={t("level")} mark="required">
                                         <select
                                             value={form.level}
-                                            onChange={(e) => setForm({ ...form, level: e.target.value, subjectChosen: true })}
+                                            onChange={(e) => setForm({ ...form, level: e.target.value, levelChosen: true })}
                                             className="form-select"
                                         >
                                             {LEVELS.map((level) => (

@@ -435,6 +435,10 @@
         "step3Text": "Tap \"Mark as finished\", note where you stopped and what the homework is. OstadNegar remembers the rest.",
         "faqTitle": "You might be wondering",
         "faq": {
+            "what": {
+                "q": "What is OstadNegar?",
+                "a": "OstadNegar (also written Ostad Negar) is an online app for language teachers. It keeps your weekly schedule, students, lesson reports and homework tidy in one place."
+            },
             "free": {
                 "q": "Do I have to pay to try it?",
                 "a": "No, the first 7 days are free and you don't need a card. Take your time with it; if it helps, get a subscription then."

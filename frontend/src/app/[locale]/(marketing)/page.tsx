@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     return { alternates: alternatesOf(locale, "") };
 }
 
-const FAQ_KEYS = ["free", "safe", "mobile", "expired", "groups", "refund"] as const;
+const FAQ_KEYS = ["what", "free", "safe", "mobile", "expired", "groups", "refund"] as const;
 
 export default async function LandingPage({
     params,

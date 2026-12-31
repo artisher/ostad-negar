@@ -94,6 +94,8 @@ type AppOptions = {
      * neither is offered.
      */
     sms?: sms.SmsSender | null;
+    /** Numbers outside Iran may sign up too (they can't get a code, so nothing proves the number is theirs). */
+    foreignSignup?: boolean;
     /** Codes sent to all numbers together in a day, to protect the SMS balance. */
     smsDailyLimit?: number;
     /** Codes one address can ask for per hour (tests raise it). */
@@ -109,6 +111,7 @@ export function createApp(
         appUrl = "http://localhost:3000",
         adminPhones = [],
         sms: smsSender = null,
+        foreignSignup = false,
         smsDailyLimit = 300,
         codesPerIpLimit = 10,
     }: AppOptions = {}
@@ -124,6 +127,7 @@ export function createApp(
     // Wrong codes: the per-code limit stops guessing one code; this stops
     // asking for many codes and guessing each a few times.
     const codeChecksByPhone = createRateLimiter(15, 60 * 60 * 1000);
+    const passwordChecksByUser = createRateLimiter(10, 15 * 60 * 1000);
     const photosByUser = createRateLimiter(20, 60 * 60 * 1000);
     // Page crashes reported by browsers: enough to notice a bug, not to fill the log
     const errorReportsByIp = createRateLimiter(20, 60 * 60 * 1000);
@@ -224,8 +228,9 @@ export function createApp(
         const input = parse(sendCodeSchema, req.body);
 
         if (!sms.canReceiveCode(input.phone)) {
-            // Numbers outside Iran can sign up without a code, but can't reset by SMS
+            // Numbers outside Iran can't get an SMS
             if (input.purpose === "register") {
+                if (!foreignSignup) throw new HttpError(400, "iranOnly");
                 res.json({ sent: false });
                 return;
             }
@@ -265,10 +270,16 @@ export function createApp(
         if (!registerByIp.hit(req.ip ?? "")) throw new HttpError(429, "tooManyAttempts");
         const input = parse(registerSchema, req.body);
 
+        // Without a code anyone could make up foreign numbers for more free days
+        if (!foreignSignup && !sms.canReceiveCode(input.phone)) throw new HttpError(400, "iranOnly");
         if (phoneTaken(input.phone)) throw new HttpError(409, "phoneTaken");
         // With SMS on, Iranian numbers must prove they belong to this person
         const verified = smsSender !== null && sms.canReceiveCode(input.phone);
         if (verified) checkCode(input.phone, "register", input.code);
+
+        const passwordHash = await hashPassword(input.password);
+        // A double tap sends this twice: the first one may have finished meanwhile
+        if (phoneTaken(input.phone)) throw new HttpError(409, "phoneTaken");
 
         const result = db
             .prepare(
@@ -277,7 +288,7 @@ export function createApp(
             .run(
                 input.phone,
                 input.name,
-                await hashPassword(input.password),
+                passwordHash,
                 billing.trialEnd(trialDays),
                 verified ? new Date().toISOString() : null,
                 JSON.stringify(input.languages ?? [])
@@ -407,6 +418,7 @@ export function createApp(
     router.post("/me/password", auth, async (req, res) => {
         const { user, sessionToken } = req as AuthedRequest;
         const input = parse(changePasswordSchema, req.body);
+        if (!passwordChecksByUser.hit(String(user.id))) throw new HttpError(429, "tooManyAttempts");
 
         const row = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(user.id) as { password_hash: string };
         if (!(await verifyPassword(input.currentPassword, row.password_hash))) {
@@ -417,6 +429,7 @@ export function createApp(
             await hashPassword(input.newPassword),
             user.id
         );
+        passwordChecksByUser.reset(String(user.id));
         // Sign out every other device
         deleteOtherSessions(db, user.id, sessionToken);
         res.json({ ok: true });
@@ -573,7 +586,7 @@ export function createApp(
     router.get("/billing/callback", async (req, res) => {
         const authority = typeof req.query.Authority === "string" ? req.query.Authority : "";
         const payment = authority ? billing.findPayment(db, authority) : undefined;
-        const back = (result: "paid" | "failed" | "cancelled", locale = "fa") =>
+        const back = (result: "paid" | "failed" | "cancelled" | "checking", locale = "fa") =>
             res.redirect(303, `${appUrl}/${locale}/subscription?payment=${result}`);
 
         if (!payment || !gateway) return back("failed");
@@ -592,9 +605,9 @@ export function createApp(
             billing.completePayment(db, payment.id, { refId: result.refId, cardPan: result.cardPan });
             return back("paid", payment.locale);
         } catch (error) {
-            // Left pending: Zarinpal returns the money if it is never confirmed.
+            // Left pending: recheckPayments asks again until there is an answer.
             console.error("Zarinpal verify failed:", error);
-            return back("failed", payment.locale);
+            return back("checking", payment.locale);
         }
     });
 

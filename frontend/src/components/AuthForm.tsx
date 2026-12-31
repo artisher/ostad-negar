@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 import { KeyRound, MessageSquareText } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, getAuthOptions, login, register, sendCode, setNewPassword } from "@/lib/storage";
@@ -28,7 +27,13 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     const t = useTranslations("Auth");
     const tErrors = useTranslations("Errors");
     const router = useRouter();
-    const searchParams = useSearchParams();
+    // Read from the address after the page opens (and not with useSearchParams),
+    // so the form is part of the page that search engines and slow phones get
+    const [next, setNext] = useState<string | null>(null);
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setNext(new URLSearchParams(window.location.search).get("next"));
+    }, []);
 
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
@@ -44,7 +49,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     const [codeSent, setCodeSent] = useState<{ at: number; wait: number } | null>(null);
 
     const isRegister = mode === "register";
-    const goOn = () => router.replace(safeNext(searchParams.get("next")));
+    const goOn = () => router.replace(safeNext(next));
 
     useEffect(() => {
         if (!isRegister) return;
@@ -80,7 +85,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         setIsSubmitting(true);
         try {
             if (isRegister && smsVerification) {
-                // First prove the number is theirs; numbers outside Iran skip this
+                // First prove the number is theirs; numbers outside Iran skip this (when they may sign up)
                 const result = await sendCode(phone, "register");
                 if (result.sent) {
                     setCodeSent({ at: Date.now(), wait: result.resendAfter ?? 120 });
@@ -109,7 +114,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         }
     }
 
-    const nextQuery = searchParams.get("next") ? `?next=${encodeURIComponent(searchParams.get("next") ?? "")}` : "";
+    const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
 
     if (isChoosingNew) {
         return (

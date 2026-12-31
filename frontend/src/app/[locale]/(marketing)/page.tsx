@@ -311,7 +311,7 @@ export default async function LandingPage({
                         {steps.map((step, index) => (
                             <Reveal key={step.number} delay={index * 0.12} className="h-full">
                                 <li className="relative h-full rounded-2xl border border-slate-200 bg-mist p-7">
-                                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-xl font-extrabold text-white shadow-lg shadow-mint/30">
+                                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-xl font-extrabold text-on-mint shadow-lg shadow-mint/30">
                                         {step.number}
                                     </span>
                                     <h3 className="mt-5 text-lg font-bold">{step.title}</h3>

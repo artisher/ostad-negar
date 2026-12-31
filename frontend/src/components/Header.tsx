@@ -12,10 +12,12 @@ import { Link } from "@/i18n/navigation";
 import { useDigits } from "@/lib/digits";
 import { useAppData, useToday } from "@/lib/useAppData";
 import Avatar from "./Avatar";
+import { useLanguageName } from "./LanguageField";
 import { getSessionsForDate, isSessionCancelled, isSessionCompleted } from "@/lib/storage";
 
 export default function Header() {
     const t = useTranslations("Header");
+    const languageName = useLanguageName();
     const digits = useDigits();
     const shouldReduceMotion = useReducedMotion();
     const pathname = usePathname();
@@ -209,7 +211,7 @@ export default function Header() {
                                                         href={`/students/${student.id}`}
                                                         icon={<UserRound size={16} />}
                                                         title={student.name}
-                                                        detail={`${student.language} · ${student.level}`}
+                                                        detail={`${languageName(student.language)} · ${student.level}`}
                                                         onSelect={closeSearch}
                                                     />
                                                 ))}
@@ -223,7 +225,7 @@ export default function Header() {
                                                         href={`/classes#class-${item.id}`}
                                                         icon={<BookOpen size={16} />}
                                                         title={item.name}
-                                                        detail={`${item.language} · ${item.level}`}
+                                                        detail={`${languageName(item.language)} · ${item.level}`}
                                                         onSelect={closeSearch}
                                                     />
                                                 ))}
@@ -267,7 +269,7 @@ export default function Header() {
                         >
                             <Bell size={20} strokeWidth={1.8} className={unreported.length > 0 ? "anim-ring" : undefined} />
                             {unreported.length > 0 && (
-                                <span className="anim-pop absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                                <span className="anim-pop absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-[#FFFFFF] ring-2 ring-white">
                                     {digits(unreported.length)}
                                 </span>
                             )}

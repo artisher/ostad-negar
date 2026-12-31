@@ -198,7 +198,7 @@ export default function TodaySchedule({
                                     <button
                                         type="button"
                                         onClick={() => setReportSession(session)}
-                                        className={`mx-3 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-mint-2 hover:shadow-md active:scale-95 sm:m-0 ${needsReport ? "anim-glow" : ""}`}
+                                        className={`mx-3 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3 text-sm font-bold text-on-mint shadow-sm transition hover:bg-mint-2 hover:shadow-md active:scale-95 sm:m-0 ${needsReport ? "anim-glow" : ""}`}
                                     >
                                         <ClipboardCheck size={18} />
                                         {t("finished")}

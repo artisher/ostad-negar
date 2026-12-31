@@ -31,6 +31,19 @@ export function titleOf(key: PageKey) {
     };
 }
 
+/** The same for login, sign-up and password pages, which search engines also show. */
+export function publicMetaOf(key: "login" | "register" | "forgotPassword", path: string) {
+    return async ({ params }: Params): Promise<Metadata> => {
+        const { locale } = await params;
+        const t = await getTranslations({ locale, namespace: "Meta" });
+        return {
+            title: t(`pages.${key}`),
+            description: t(`${key}Description`),
+            alternates: alternatesOf(locale, path),
+        };
+    };
+}
+
 /**
  * The page's own address and its other-language twin, so search engines show
  * the right language and don't count /fa and /en as copies. `path` is the

@@ -69,7 +69,7 @@ export default async function SiteFooter() {
             </div>
 
             <div className="border-t border-white/10">
-                <p className="mx-auto max-w-7xl px-5 py-5 text-center text-xs text-slate-400 lg:px-8">
+                <p className="mx-auto max-w-7xl px-5 py-5 text-center text-xs text-slate-300 lg:px-8">
                     {t("rights", {
                         // The solar year (۱۴۰۵) on Persian pages
                         year: new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", {

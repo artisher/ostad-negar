@@ -1,7 +1,7 @@
 import ForgotPasswordForm from "@/components/ForgotPasswordForm";
-import { titleOf } from "@/lib/metadata";
+import { publicMetaOf } from "@/lib/metadata";
 
-export const generateMetadata = titleOf("forgotPassword");
+export const generateMetadata = publicMetaOf("forgotPassword", "/forgot-password");
 
 export default function ForgotPasswordPage() {
     return <ForgotPasswordForm />;

@@ -4,13 +4,14 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { openDatabase, type DB } from "./db.js";
-import type { PaymentGateway } from "./billing.js";
+import { recheckPayments, type PaymentGateway } from "./billing.js";
 
 /** Stands in for Zarinpal: remembers requests and pays whatever `paid` holds. */
 const fake = {
     requests: [] as { amountRial: number; authority: string }[],
     paid: new Set<string>(),
     verifyCalls: 0,
+    down: false,
 };
 let counter = 0;
 
@@ -22,6 +23,7 @@ const gateway: PaymentGateway = {
     },
     async verify({ amountRial, authority }) {
         fake.verifyCalls += 1;
+        if (fake.down) throw new Error("timeout");
         const request = fake.requests.find((item) => item.authority === authority);
         if (!request || request.amountRial !== amountRial || !fake.paid.has(authority)) {
             return { ok: false, code: -51 };
@@ -207,6 +209,45 @@ describe("paying with Zarinpal", () => {
         assert.equal(daysLeft(billing.json.subscription.until), 7);
         assert.equal(billing.json.payments.length, 0);
         assert.equal(billing.json.subscription.trial, true);
+    });
+
+    test("a payment whose result was lost is found again and counted once", async () => {
+        const { call } = await teacher();
+        const later = (hours: number) => ({ now: new Date(Date.now() + hours * 3_600_000) });
+
+        // Paid, but Zarinpal did not answer when the payer came back
+        await call("POST", "/billing/checkout", { plan: "1m" });
+        const slow = fake.requests.at(-1)!.authority;
+        fake.paid.add(slow);
+        fake.down = true;
+        const response = await callback(slow, "OK");
+        assert.equal(response.headers.get("location"), `${APP_URL}/fa/subscription?payment=checking`);
+        await recheckPayments(db, gateway, later(0.1));
+        fake.down = false;
+        assert.equal((await call("GET", "/billing")).json.payments.length, 0);
+
+        // Paid, but the payer closed the page and never came back
+        await call("POST", "/billing/checkout", { plan: "3m" });
+        fake.paid.add(fake.requests.at(-1)!.authority);
+
+        await recheckPayments(db, gateway, later(0.1));
+        await recheckPayments(db, gateway, later(0.2));
+        const billing = await call("GET", "/billing");
+        assert.equal(billing.json.payments.length, 2);
+        assert.ok(Math.abs(daysLeft(billing.json.subscription.until) - (7 + 30 + 90)) <= 1);
+    });
+
+    test("an unpaid payment is closed after a day", async () => {
+        const { call } = await teacher();
+        await call("POST", "/billing/checkout", { plan: "1m" });
+        const { authority } = fake.requests.at(-1)!;
+        const status = () =>
+            (db.prepare("SELECT status FROM payments WHERE authority = ?").get(authority) as { status: string }).status;
+
+        await recheckPayments(db, gateway, { now: new Date(Date.now() + 3_600_000) });
+        assert.equal(status(), "pending");
+        await recheckPayments(db, gateway, { now: new Date(Date.now() + 25 * 3_600_000) });
+        assert.equal(status(), "failed");
     });
 
     test("checkout needs a login", async () => {

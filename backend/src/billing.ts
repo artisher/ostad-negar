@@ -128,6 +128,38 @@ export function completePayment(
     })();
 }
 
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * Asks Zarinpal again about payments whose result we never heard: the payer
+ * closed the page before coming back, or Zarinpal didn't answer in time.
+ * Without this someone could pay and get no subscription. Older ones are
+ * only asked about when `all` is set; after a day an unpaid one is closed.
+ */
+export async function recheckPayments(db: DB, gateway: PaymentGateway, { all = true, now = new Date() } = {}) {
+    const since = new Date(now.getTime() - (all ? 72 : 1) * HOUR).toISOString();
+    // Someone may still be on the payment page
+    const until = new Date(now.getTime() - 60 * 1000).toISOString();
+    const waiting = db
+        .prepare(
+            `SELECT id, authority, amount, created_at FROM payments
+             WHERE status = 'pending' AND authority IS NOT NULL AND created_at BETWEEN ? AND ?`
+        )
+        .all(since, until) as { id: number; authority: string; amount: number; created_at: string }[];
+
+    for (const payment of waiting) {
+        try {
+            const result = await gateway.verify({ amountRial: payment.amount, authority: payment.authority });
+            if (result.ok) completePayment(db, payment.id, { refId: result.refId, cardPan: result.cardPan });
+            else if (now.getTime() - Date.parse(payment.created_at) > 24 * HOUR) failPayment(db, payment.id);
+        } catch (error) {
+            // The next round asks again; no use trying the others if Zarinpal is unreachable
+            console.error("Zarinpal recheck failed:", error);
+            if (!(error instanceof GatewayError)) return;
+        }
+    }
+}
+
 // ---------- Zarinpal ----------
 
 export type PaymentGateway = {
@@ -193,6 +225,8 @@ export function createZarinpal({ merchantId, sandbox }: { merchantId: string; sa
             if ((code === 100 || code === 101) && data.ref_id !== undefined) {
                 return { ok: true, refId: String(data.ref_id), cardPan: data.card_pan ?? null };
             }
+            // No clear answer (an error page, say): the payer may well have paid
+            if (code === null) throw new GatewayError(null);
             return { ok: false, code };
         },
     };

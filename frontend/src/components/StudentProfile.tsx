@@ -5,12 +5,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Phone, Mail, BookOpen, MapPin, Video, ExternalLink, UserRound, NotebookPen, Pin, Wallet } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import LevelBadge from "./LevelBadge";
+import { useLanguageName } from "./LanguageField";
 import { useDigits } from "@/lib/digits";
 import { useAppData } from "@/lib/useAppData";
 import { loadLessons, parseLocalDate, toExternalUrl } from "@/lib/storage";
 
 export default function StudentProfile({ studentId }: { studentId: string }) {
     const t = useTranslations("StudentProfile");
+    const languageName = useLanguageName();
     const digits = useDigits();
     const locale = useLocale();
     const isPersian = locale === "fa";
@@ -67,7 +69,7 @@ export default function StudentProfile({ studentId }: { studentId: string }) {
                     <div className="flex-1">
                         <h1 className="text-2xl font-bold text-navy">{student.name}</h1>
                         <p className="mt-1 flex items-center gap-2 text-base text-slate-500">
-                            {student.language} <LevelBadge level={student.level} />
+                            {languageName(student.language)} <LevelBadge level={student.level} />
                         </p>
                     </div>
                     <span
@@ -146,7 +148,7 @@ export default function StudentProfile({ studentId }: { studentId: string }) {
                                                 href={toExternalUrl(item.meetingLink)}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="flex items-center gap-2 font-semibold text-mint-dark hover:underline"
+                                                className="-my-1 flex items-center gap-2 py-2 font-semibold text-mint-dark hover:underline"
                                             >
                                                 <Video size={15} />
                                                 {t("joinClass")}

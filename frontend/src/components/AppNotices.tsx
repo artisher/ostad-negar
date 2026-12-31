@@ -95,7 +95,7 @@ export default function AppNotices() {
     return (
         <div
             role="alert"
-            className="anim-rise fixed inset-x-4 bottom-24 z-[60] lg:bottom-4 mx-auto flex max-w-md items-start gap-3 rounded-xl bg-red-600 p-4 text-sm text-white shadow-xl"
+            className="anim-rise fixed inset-x-4 bottom-24 z-[60] lg:bottom-4 mx-auto flex max-w-md items-start gap-3 rounded-xl bg-red-600 p-4 text-sm text-[#FFFFFF] shadow-xl"
         >
             <AlertTriangle size={18} className="mt-0.5 shrink-0" />
             <p className="flex-1 leading-6">{t.has(error) ? t(error) : t("serverError")}</p>

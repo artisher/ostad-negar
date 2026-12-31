@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { createApp } from "./app.js";
-import { SANDBOX_MERCHANT_ID, createZarinpal } from "./billing.js";
+import { SANDBOX_MERCHANT_ID, createZarinpal, recheckPayments } from "./billing.js";
 import { normalizePhone } from "./validation.js";
 import { createConsoleSms, createFarazSms, type SmsSender } from "./sms.js";
 import { openDatabase } from "./db.js";
@@ -47,12 +47,14 @@ if (process.env.SMS_VERIFICATION === "true") {
 }
 
 const db = openDatabase(databasePath);
+const gateway = createZarinpal({ merchantId: merchantId || SANDBOX_MERCHANT_ID, sandbox });
 const app = createApp(db, {
     trialDays: Number(process.env.TRIAL_DAYS ?? 7),
     appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
     adminPhones,
-    gateway: createZarinpal({ merchantId: merchantId || SANDBOX_MERCHANT_ID, sandbox }),
+    gateway,
     sms,
+    foreignSignup: process.env.FOREIGN_SIGNUP === "true",
     smsDailyLimit: Number(process.env.SMS_DAILY_LIMIT ?? 300),
 });
 
@@ -63,7 +65,14 @@ const onListening = () => {
 };
 const server = host ? app.listen(port, host, onListening) : app.listen(port, onListening);
 
+// Payments without an answer: new ones every 2 minutes, all of them once an hour (and now)
+let round = 0;
+const recheck = () => void recheckPayments(db, gateway, { all: round++ % 30 === 0 });
+recheck();
+const recheckTimer = setInterval(recheck, 2 * 60 * 1000);
+
 function shutdown() {
+    clearInterval(recheckTimer);
     server.close(() => {
         db.close();
         process.exit(0);

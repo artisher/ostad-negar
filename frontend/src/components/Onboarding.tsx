@@ -49,7 +49,7 @@ export default function Onboarding() {
     return (
         <section className="anim-rise rounded-2xl border border-mint/30 bg-gradient-to-br from-mint/10 to-white p-5">
             <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-on-mint">
                     <Rocket size={19} />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -84,7 +84,7 @@ export default function Onboarding() {
                             className={`flex items-center gap-3 rounded-xl border bg-white p-3 text-sm transition ${step.done ? "border-transparent text-slate-400" : "border-line text-navy hover:border-navy"}`}
                         >
                             <span
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-white" : "bg-soft text-navy"}`}
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-on-mint" : "bg-soft text-navy"}`}
                             >
                                 {step.done ? <Check size={15} strokeWidth={3} className="anim-check" /> : digits(index + 1)}
                             </span>

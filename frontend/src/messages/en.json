@@ -30,7 +30,7 @@
         "settingsLink": "Profile & settings",
         "notesGroup": "Notes",
         "closeSearch": "Close search",
-        "searchHint": "Search students, classes, notes..."
+        "searchHint": "Students, classes, notes..."
     },
     "Dashboard": {
         "todaySchedule": "Today's Schedule",
@@ -96,6 +96,8 @@
         "allLevels": "All Levels",
         "studentList": "Student List",
         "studentsFound": "students",
+        "firstStudent": "No students yet",
+        "firstStudentDescription": "Add your first student with the + button.",
         "noStudents": "No students found",
         "noStudentsDescription": "Try changing your search or filters.",
         "student": "Student",
@@ -208,6 +210,8 @@
         "inactive": "Inactive",
         "classList": "Class List",
         "classesFound": "classes",
+        "firstClass": "No classes yet",
+        "firstClassDescription": "Create your first class with the + button.",
         "noClasses": "No classes found",
         "noClassesDescription": "Try changing your search or filters.",
         "className": "Class Name",
@@ -579,6 +583,7 @@
         "network": "Can't reach the server. Check your internet connection.",
         "serverError": "Something went wrong on the server. Please try again.",
         "phoneTaken": "An account with this number already exists. Log in instead.",
+        "iranOnly": "For now you can only sign up with an Iranian mobile number (09...).",
         "wrongCredentials": "The mobile number or password is wrong.",
         "tooManyAttempts": "Too many attempts. Please wait 15 minutes and try again.",
         "invalidPhone": "Enter a valid mobile number.",
@@ -639,6 +644,7 @@
         "refId": "Reference",
         "result_paid": "Payment successful. Your subscription has been extended. Thank you!",
         "result_cancelled": "The payment was cancelled. No money was taken.",
+        "result_checking": "Zarinpal has not told us the result yet. If you have paid, please don't pay again: we keep checking, and your subscription usually starts within a few minutes.",
         "result_failed": "The payment could not be confirmed. If money was taken, Zarinpal returns it within 72 hours.",
         "bannerTrial": "{days, plural, one {# free day} other {# free days}} left.",
         "bannerEnding": "{days, plural, one {# day} other {# days}} left in your subscription.",
@@ -868,6 +874,9 @@
         "siteName": "OstadNegar",
         "homeTitle": "OstadNegar | The smart assistant for language teachers",
         "description": "Keep your weekly schedule, students, lesson reports and homework in one tidy place, on your phone and computer. Try it free for 7 days.",
+        "loginDescription": "Log in to OstadNegar to see your schedule, students and lesson reports.",
+        "registerDescription": "Create an OstadNegar account and manage your language classes free for 7 days. No bank card needed.",
+        "forgotPasswordDescription": "Forgot your OstadNegar password? Set a new one with your mobile number.",
         "pages": {
             "login": "Log in",
             "register": "Sign up",

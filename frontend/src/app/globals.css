@@ -138,6 +138,11 @@ html.dark .app-shell [data-part="evening"] { --card-from: #553932; --card-to: #4
   --color-mint-2: #10A877;
   --color-mint-dark: #087F5B;
   --color-ink: #52647C;
+  /* Text on the bright green: white is too faint there */
+  --color-on-mint: #0B1F3B;
+  /* A little darker than Tailwind's, so small grey text stays easy to read */
+  --color-slate-400: #64748B;
+  --color-slate-500: #55647A;
 }
 
 * {
@@ -165,11 +170,26 @@ html[lang="en"] body,
   font-family: Arial, sans-serif;
 }
 
-button,
+/* 16px, or iPhones zoom in when a field is tapped. Buttons follow their own classes. */
 input,
 textarea,
 select {
   font: inherit;
+}
+
+/* Our own arrow: the browser's one sticks to the edge of the box */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237B8CA5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  padding-inline-end: 2rem !important;
+}
+[dir="rtl"] select {
+  background-position-x: 0.6rem;
+}
+[dir="rtl"] [dir="ltr"] select {
+  background-position-x: calc(100% - 0.4rem);
 }
 
 .form-select {
@@ -462,14 +482,18 @@ html.dark .app-shell {
   --color-amber-950: #FDE9B8;
 
   --color-emerald-50: #0F2A22;
+  --color-emerald-100: #143A2E;
   --color-emerald-200: #1D4D3E;
   --color-emerald-700: #4ADE9F;
   --color-emerald-800: #6EE7B7;
+  --color-emerald-900: #A7F3D0;
 
   --color-red-50: #2E1418;
+  --color-red-100: #45191F;
   --color-red-200: #5B2128;
   --color-red-500: #F87171;
   --color-red-700: #FCA5A5;
+  --color-red-800: #FECACA;
 
   --color-blue-50: #14223D;
   --color-blue-700: #93C5FD;

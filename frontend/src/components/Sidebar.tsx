@@ -96,12 +96,12 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}
 
                 <div>
                     <h1 className="text-lg font-bold">{t("brand")}</h1>
-                    <p className="text-[11px] text-white/45">OstadNegar</p>
+                    <p className="text-[11px] text-white/65">OstadNegar</p>
                 </div>
             </Link>
 
             {/* Main Navigation */}
-            <div className="mb-3 px-3 text-[10px] font-bold tracking-wider text-white/35">
+            <div className="mb-3 px-3 text-[10px] font-bold tracking-wider text-white/60">
                 {t("mainMenu")}
             </div>
 

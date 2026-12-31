@@ -183,7 +183,7 @@ export default function AdminPageContent() {
                                         value={query}
                                         onChange={(event) => setQuery(event.target.value)}
                                         placeholder={t("search")}
-                                        className="form-select ps-10"
+                                        className="form-select !ps-10"
                                     />
                                 </label>
                                 <div className="flex flex-wrap gap-2">
@@ -221,7 +221,7 @@ export default function AdminPageContent() {
                                                 {teacher.name}
                                             </Link>
                                             {teacher.blockedAt && (
-                                                <span className="ms-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                                <span className="ms-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold text-[#FFFFFF]">
                                                     <Ban size={11} />
                                                     {t("status_blocked")}
                                                 </span>

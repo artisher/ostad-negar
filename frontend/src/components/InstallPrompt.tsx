@@ -137,7 +137,7 @@ export default function InstallPrompt() {
                     <button
                         type="button"
                         onClick={install}
-                        className="anim-glow relative mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-mint py-3.5 text-base font-bold text-white hover:bg-mint-2"
+                        className="anim-glow relative mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-mint py-3.5 text-base font-bold text-on-mint hover:bg-mint-2"
                     >
                         <Download size={19} />
                         {t("install")}

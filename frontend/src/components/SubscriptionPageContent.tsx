@@ -9,7 +9,8 @@ import { ApiError, loadBilling, startCheckout, type Billing, type PlanId } from 
 import { useAppData } from "@/lib/useAppData";
 import { daysUntil } from "./SubscriptionBanner";
 
-type PaymentResult = "paid" | "cancelled" | "failed";
+const RESULTS = ["paid", "cancelled", "failed", "checking"] as const;
+type PaymentResult = (typeof RESULTS)[number];
 
 export default function SubscriptionPageContent() {
     const t = useTranslations("Subscription");
@@ -24,10 +25,10 @@ export default function SubscriptionPageContent() {
     const [loadFailed, setLoadFailed] = useState(false);
     const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
     const [error, setError] = useState<string | null>(null);
-    // Zarinpal sends the teacher back here with ?payment=paid|cancelled|failed
+    // Zarinpal sends the teacher back here with ?payment=paid|cancelled|failed|checking
     const [result] = useState(() => {
         const value = searchParams.get("payment");
-        return value === "paid" || value === "cancelled" || value === "failed" ? (value as PaymentResult) : null;
+        return RESULTS.find((item) => item === value) ?? null;
     });
 
     useEffect(() => {
@@ -140,7 +141,7 @@ export default function SubscriptionPageContent() {
                                     }`}
                                 >
                                     {isBest && (
-                                        <span className="anim-shine absolute -top-3 start-6 flex items-center gap-1 rounded-full bg-mint px-3 py-1 text-xs font-bold text-white">
+                                        <span className="anim-shine absolute -top-3 start-6 flex items-center gap-1 rounded-full bg-mint px-3 py-1 text-xs font-bold text-on-mint">
                                             <Sparkles size={13} />
                                             {t("bestValue")}
                                         </span>
@@ -232,6 +233,7 @@ function ResultNotice({ result }: { result: PaymentResult }) {
     const styles = {
         paid: { className: "bg-emerald-50 text-emerald-800", icon: <CheckCircle2 size={18} className="anim-check" /> },
         cancelled: { className: "bg-amber-50 text-amber-900", icon: <XCircle size={18} /> },
+        checking: { className: "bg-amber-50 text-amber-900", icon: <Clock size={18} /> },
         failed: { className: "bg-red-50 text-red-700", icon: <AlertTriangle size={18} /> },
     }[result];
 

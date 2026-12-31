@@ -140,7 +140,7 @@ export function NextClassCard({ today }: { today: Date }) {
                         <button
                             type="button"
                             onClick={() => setReport(session)}
-                            className="anim-glow flex w-full items-center justify-center gap-2 sm:w-auto rounded-xl bg-mint px-5 py-3 text-sm font-bold text-white hover:bg-mint-2"
+                            className="anim-glow flex w-full items-center justify-center gap-2 sm:w-auto rounded-xl bg-mint px-5 py-3 text-sm font-bold text-on-mint hover:bg-mint-2"
                         >
                             <ClipboardCheck size={18} />
                             {t("finished")}
@@ -240,7 +240,7 @@ export function UnreportedSessions({ today }: { today: Date }) {
                                 <button
                                     type="button"
                                     onClick={() => setReport(session)}
-                                    className="flex items-center gap-1.5 rounded-lg bg-mint px-3 py-2 text-xs font-bold text-white hover:bg-mint-2"
+                                    className="flex items-center gap-1.5 rounded-lg bg-mint px-3 py-2 text-xs font-bold text-on-mint hover:bg-mint-2"
                                 >
                                     <Check size={15} />
                                     {t("held")}

@@ -7,6 +7,7 @@ import { useAppData } from "@/lib/useAppData";
 import { useHashTarget } from "@/lib/useHashTarget";
 import { addNote, deleteNote, updateNote, type Note } from "@/lib/storage";
 import { confirmDialog } from "./ConfirmDialog";
+import FormField from "./FormField";
 import { AddFab, FilterToggle } from "./ListParts";
 
 const emptyForm = { title: "", body: "", studentId: "", classId: "" };
@@ -133,6 +134,7 @@ export default function NotesPageContent() {
                             <input
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
+                                aria-label={t("searchPlaceholder")}
                                 placeholder={t("searchPlaceholder")}
                                 className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none focus:border-navy"
                             />
@@ -258,16 +260,16 @@ export default function NotesPageContent() {
                         </div>
 
                         <form onSubmit={handleSave} className="space-y-4">
-                            <Field label={t("noteTitle")}>
+                            <FormField label={t("noteTitle")}>
                                 <input
                                     value={form.title}
                                     onChange={(event) => setForm({ ...form, title: event.target.value })}
                                     placeholder={t("noteTitlePlaceholder")}
                                     className="form-select"
                                 />
-                            </Field>
+                            </FormField>
 
-                            <Field label={t("noteBody")}>
+                            <FormField label={t("noteBody")}>
                                 <textarea
                                     rows={6}
                                     value={form.body}
@@ -275,10 +277,10 @@ export default function NotesPageContent() {
                                     placeholder={t("noteBodyPlaceholder")}
                                     className="form-select"
                                 />
-                            </Field>
+                            </FormField>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <Field label={t("student")}>
+                                <FormField label={t("student")}>
                                     <select
                                         value={form.studentId}
                                         onChange={(event) => setForm({ ...form, studentId: event.target.value })}
@@ -291,8 +293,8 @@ export default function NotesPageContent() {
                                             </option>
                                         ))}
                                     </select>
-                                </Field>
-                                <Field label={t("class")}>
+                                </FormField>
+                                <FormField label={t("class")}>
                                     <select
                                         value={form.classId}
                                         onChange={(event) => setForm({ ...form, classId: event.target.value })}
@@ -305,7 +307,7 @@ export default function NotesPageContent() {
                                             </option>
                                         ))}
                                     </select>
-                                </Field>
+                                </FormField>
                             </div>
 
                             <div className="flex gap-3 pt-2">
@@ -349,18 +351,9 @@ function NoteButton({
             onClick={onClick}
             aria-label={label}
             title={label}
-            className={`rounded-lg p-1.5 text-slate-400 transition ${danger ? "hover:bg-red-50 hover:text-red-600" : "hover:bg-slate-100 hover:text-navy"}`}
+            className={`rounded-lg p-2.5 text-slate-400 transition ${danger ? "hover:bg-red-50 hover:text-red-700" : "hover:bg-slate-100 hover:text-navy"}`}
         >
             {children}
         </button>
-    );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <div>
-            <label className="mb-2 block text-sm font-medium text-navy">{label}</label>
-            {children}
-        </div>
     );
 }

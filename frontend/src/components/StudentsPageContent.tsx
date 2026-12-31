@@ -28,13 +28,14 @@ import {
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
-import LanguageField, { chosenLanguage, isLongList, languageChoices } from "./LanguageField";
+import LanguageField, { chosenLanguage, isLongList, languageChoices, useLanguageName } from "./LanguageField";
 import LevelBadge from "./LevelBadge";
 import { isEmail, isPhone, latinDigits } from "@/lib/validate";
 import { AddFab, FilterToggle, SummaryCard, SummaryStrip } from "./ListParts";
 
 export default function StudentsPageContent() {
     const t = useTranslations("Students");
+    const languageName = useLanguageName();
     const locale = useLocale();
     const digits = useDigits();
     const num = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
@@ -221,7 +222,7 @@ export default function StudentsPageContent() {
                     className={
                         student.status === "active"
                             ? "text-emerald-600"
-                            : "text-red-600"
+                            : "text-red-700"
                     }
                 />
             </button>
@@ -231,7 +232,7 @@ export default function StudentsPageContent() {
                 onClick={() => handleDeleteStudent(student)}
                 aria-label={t("deleteStudent")}
                 title={t("deleteStudent")}
-                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-700"
             >
                 <Trash2 size={17} />
             </button>
@@ -303,6 +304,7 @@ export default function StudentsPageContent() {
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
+                            aria-label={t("searchPlaceholder")}
                             placeholder={t("searchPlaceholder")}
                             className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none transition focus:border-navy"
                         />
@@ -318,18 +320,20 @@ export default function StudentsPageContent() {
                         <div className="flex items-center gap-2 rounded-xl border border-line px-3">
                             <SlidersHorizontal size={16} className="text-slate-400" />
                             <select
+                                aria-label={t("language")}
                                 value={languageFilter}
                                 onChange={(e) => setLanguageFilter(e.target.value)}
                                 className="min-w-0 flex-1 bg-transparent py-3 text-sm text-navy outline-none sm:min-w-28"
                             >
                                 <option value="all">{t("allLanguages")}</option>
                                 {usedLanguages.map((language) => (
-                                    <option key={language} value={language}>{language}</option>
+                                    <option key={language} value={language}>{languageName(language)}</option>
                                 ))}
                             </select>
                         </div>
 
                         <select
+                            aria-label={t("level")}
                             value={levelFilter}
                             onChange={(e) => setLevelFilter(e.target.value)}
                             className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-navy outline-none"
@@ -360,10 +364,10 @@ export default function StudentsPageContent() {
                     <div className="px-5 py-16 text-center">
                         <UserRound className="mx-auto mb-3 text-slate-300" size={34} />
                         <p className="font-semibold text-navy">
-                            {t("noStudents")}
+                            {t(students.length === 0 ? "firstStudent" : "noStudents")}
                         </p>
                         <p className="mt-2 text-sm text-slate-400">
-                            {t("noStudentsDescription")}
+                            {t(students.length === 0 ? "firstStudentDescription" : "noStudentsDescription")}
                         </p>
                     </div>
                 ) : (
@@ -384,7 +388,7 @@ export default function StudentsPageContent() {
                                         <span className="block truncate text-sm font-semibold text-navy">{student.name}</span>
                                         <span className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
                                             <LevelBadge level={student.level} className="!px-2 !py-0.5" />
-                                            {student.language}
+                                            {languageName(student.language)}
                                         </span>
                                         {student.phone && (
                                             <span dir="ltr" className="mt-1 block truncate text-xs text-slate-500 rtl:text-right">
@@ -461,7 +465,7 @@ export default function StudentsPageContent() {
                                         </td>
 
                                         <td className="px-3 py-4 lg:px-4 text-sm text-slate-600">
-                                            {student.language}
+                                            {languageName(student.language)}
                                         </td>
 
                                         <td className="px-3 py-4 lg:px-4">
@@ -524,10 +528,10 @@ export default function StudentsPageContent() {
 
                         <form onSubmit={handleSaveStudent} noValidate className="space-y-4">
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-navy">
+                                <label htmlFor="student-fullName" className="mb-2 block text-sm font-medium text-navy">
                                     {t("fullName")} <span className="text-red-500" aria-hidden>*</span>
                                 </label>
-                                <input
+                                <input id="student-fullName"
                                     required
                                     aria-invalid={showErrors && errors.name !== null}
                                     value={newStudent.name}
@@ -541,10 +545,10 @@ export default function StudentsPageContent() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-navy">
+                                <label htmlFor="student-phone" className="mb-2 block text-sm font-medium text-navy">
                                     {t("phone")} <span className="text-red-500" aria-hidden>*</span>
                                 </label>
-                                <input
+                                <input id="student-phone"
                                     required
                                     aria-invalid={showErrors && errors.phone !== null}
                                     value={newStudent.phone}
@@ -560,10 +564,10 @@ export default function StudentsPageContent() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-navy">
+                                <label htmlFor="student-email" className="mb-2 block text-sm font-medium text-navy">
                                     {t("email")} <span className="text-xs font-normal text-slate-400">{t("optional")}</span>
                                 </label>
-                                <input
+                                <input id="student-email"
                                     type="email"
                                     dir="ltr"
                                     aria-invalid={showErrors && errors.email !== null}
@@ -588,10 +592,10 @@ export default function StudentsPageContent() {
                                 />
 
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium text-navy">
+                                    <label htmlFor="student-level" className="mb-2 block text-sm font-medium text-navy">
                                         {t("level")} <span className="text-red-500" aria-hidden>*</span>
                                     </label>
-                                    <select
+                                    <select id="student-level"
                                         value={newStudent.level}
                                         onChange={(e) =>
                                             setNewStudent({ ...newStudent, level: e.target.value })

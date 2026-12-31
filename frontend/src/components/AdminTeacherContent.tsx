@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { GiftDialog } from "./AdminPageContent";
+import { useLanguageName } from "./LanguageField";
 import { useAppData } from "@/lib/useAppData";
 import {
     ApiError,
@@ -52,6 +53,7 @@ const STATUS_STYLES = {
 
 /** Read-only look at one teacher's account, for finding and explaining problems. */
 export default function AdminTeacherContent({ teacherId }: { teacherId: string }) {
+    const languageName = useLanguageName();
     const t = useTranslations("AdminTeacher");
     const tAdmin = useTranslations("Admin");
     const tErrors = useTranslations("Errors");
@@ -246,7 +248,7 @@ export default function AdminTeacherContent({ teacherId }: { teacherId: string }
                                 {tAdmin(`status_${teacher.status}`)}
                             </span>
                             {teacher.blockedAt && (
-                                <span className="anim-pop inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-white">
+                                <span className="anim-pop inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-[#FFFFFF]">
                                     <Ban size={12} />
                                     {tAdmin("status_blocked")}
                                 </span>
@@ -305,7 +307,7 @@ export default function AdminTeacherContent({ teacherId }: { teacherId: string }
                         className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
                             teacher.blockedAt
                                 ? "border-emerald-200 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-50"
-                                : "border-red-200 text-red-600 hover:border-red-500 hover:bg-red-50"
+                                : "border-red-200 text-red-700 hover:border-red-500 hover:bg-red-50"
                         }`}
                     >
                         {teacher.blockedAt ? <Unlock size={16} /> : <Ban size={16} />}
@@ -400,7 +402,7 @@ export default function AdminTeacherContent({ teacherId }: { teacherId: string }
                                             <span className="text-xs text-slate-400">#{item.id}</span>
                                         </div>
                                         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                                            <Chip>{`${item.language} · ${item.level}`}</Chip>
+                                            <Chip>{`${languageName(item.language)} · ${item.level}`}</Chip>
                                             <Chip>{t(item.type)}</Chip>
                                             <Chip>{t(item.location)}</Chip>
                                             <Chip tone={item.status === "active" ? "green" : "gray"}>{t(item.status)}</Chip>
@@ -413,7 +415,7 @@ export default function AdminTeacherContent({ teacherId }: { teacherId: string }
                                                     : item.studentIds.map((id, index) => (
                                                           <span key={id}>
                                                               {index > 0 && "، "}
-                                                              {studentName(id) ?? <span className="text-red-600">#{id}?</span>}
+                                                              {studentName(id) ?? <span className="text-red-700">#{id}?</span>}
                                                           </span>
                                                       ))}
                                             </Row>
@@ -466,7 +468,7 @@ export default function AdminTeacherContent({ teacherId }: { teacherId: string }
                                                 {[student.phone, student.email].filter(Boolean).join(" · ") || "—"}
                                             </td>
                                             <td className="px-4 py-3 text-slate-600">
-                                                {student.language} · {student.level}
+                                                {languageName(student.language)} · {student.level}
                                             </td>
                                             <td className="px-4 py-3 text-slate-600">
                                                 {inClasses.map((item) => item.name).join("، ") || "—"}
@@ -756,7 +758,7 @@ function BlockDialog({
             >
                 <div className="mb-2 flex items-center justify-between gap-3">
                     <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
-                        {blocking ? <Ban size={19} className="text-red-600" /> : <Unlock size={19} className="text-emerald-600" />}
+                        {blocking ? <Ban size={19} className="text-red-700" /> : <Unlock size={19} className="text-emerald-600" />}
                         {title}
                     </h2>
                     <button type="button" onClick={onClose} aria-label={tAdmin("cancel")} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">

@@ -30,7 +30,7 @@ export default function TimeSelect({
     const [hour, minute] = value.split(":");
     // Times saved before (like 10:07) stay choosable
     const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
-    const style = "form-select !px-2 text-center font-semibold tabular-nums";
+    const style = "form-select !ps-2 !pe-6 text-center font-semibold tabular-nums";
 
     return (
         <div role="group" aria-label={label}>

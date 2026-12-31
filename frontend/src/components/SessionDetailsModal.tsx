@@ -36,6 +36,7 @@ import { useDigits } from "@/lib/digits";
 import { useAppData, useNowMinutes } from "@/lib/useAppData";
 import { useCancelSession } from "@/lib/useCancelSession";
 import ModalPortal from "./ModalPortal";
+import { useLanguageName } from "./LanguageField";
 
 export default function SessionDetailsModal({
     session,
@@ -45,6 +46,7 @@ export default function SessionDetailsModal({
     onClose: () => void;
 }) {
     const t = useTranslations("Session");
+    const languageName = useLanguageName();
     const tCancel = useTranslations("Cancel");
     const { cancel, restore } = useCancelSession();
     const now = useNowMinutes();
@@ -214,7 +216,7 @@ export default function SessionDetailsModal({
                         </InfoBox>
 
                         <InfoBox label={t("level")}>
-                            {teachingClass.language} · {teachingClass.level}
+                            {languageName(teachingClass.language)} · {teachingClass.level}
                         </InfoBox>
                     </div>
 
@@ -240,7 +242,7 @@ export default function SessionDetailsModal({
                                     href={toExternalUrl(teachingClass.meetingLink)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3.5 text-base font-bold text-white transition hover:bg-mint-2"
+                                    className="flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-3.5 text-base font-bold text-on-mint transition hover:bg-mint-2"
                                 >
                                     <ExternalLink size={19} />
                                     {t("joinClass")}
@@ -375,7 +377,7 @@ export default function SessionDetailsModal({
                                                         href={student.email ? `mailto:${student.email}` : undefined}
                                                     />
                                                     <p className="text-sm text-slate-500">
-                                                        {student.language} · {student.level}
+                                                        {languageName(student.language)} · {student.level}
                                                     </p>
                                                 </div>
                                             )}

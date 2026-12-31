@@ -213,12 +213,16 @@ describe("SMS codes at sign-up", () => {
         assert.equal(result.json.error, "wrongCode");
     });
 
-    test("a number outside Iran signs up without a code", async () => {
+    test("a number outside Iran can't sign up", async () => {
         const call = client();
         const phone = `+4479${String(10000000 + counter++)}`;
-        assert.deepEqual((await call("POST", "/auth/send-code", { phone, purpose: "register" })).json, { sent: false });
+        const asked = await call("POST", "/auth/send-code", { phone, purpose: "register" });
+        assert.equal(asked.status, 400);
+        assert.equal(asked.json.error, "iranOnly");
         assert.equal(outbox.length, 0);
-        assert.equal((await call("POST", "/auth/register", { name: "T", phone, password: "secret-pass" })).status, 201);
+        const result = await call("POST", "/auth/register", { name: "T", phone, password: "secret-pass" });
+        assert.equal(result.status, 400);
+        assert.equal(result.json.error, "iranOnly");
     });
 
     test("when the SMS can't be sent, the person can try again at once", async () => {

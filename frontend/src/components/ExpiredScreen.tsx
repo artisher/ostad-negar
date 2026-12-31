@@ -38,7 +38,7 @@ export default function ExpiredScreen() {
 
             <Link
                 href="/subscription"
-                className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-sm font-bold text-white hover:bg-mint-2"
+                className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-sm font-bold text-on-mint hover:bg-mint-2"
             >
                 <CreditCard size={18} />
                 {t("renew")}

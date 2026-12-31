@@ -59,7 +59,7 @@ export default function PricingSection() {
                                           }`}
                                       >
                                           {isBest && (
-                                              <span className="anim-shine absolute -top-3 start-7 flex items-center gap-1 rounded-full bg-mint px-3 py-1 text-xs font-bold text-white">
+                                              <span className="anim-shine absolute -top-3 start-7 flex items-center gap-1 rounded-full bg-mint px-3 py-1 text-xs font-bold text-on-mint">
                                                   <Sparkles size={13} />
                                                   {t("bestValue")}
                                               </span>
@@ -91,7 +91,7 @@ export default function PricingSection() {
                                                   <li key={feature} className="flex items-center gap-2">
                                                       <span
                                                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                                                              isBest ? "bg-mint text-white" : "bg-emerald-50 text-emerald-700"
+                                                              isBest ? "bg-mint text-on-mint" : "bg-emerald-50 text-emerald-700"
                                                           }`}
                                                       >
                                                           <Check size={13} strokeWidth={3} />

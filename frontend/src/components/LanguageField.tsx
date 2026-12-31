@@ -21,6 +21,12 @@ export const chosenLanguage = (value: string, choices: string[]) => value || (ch
 /** More than three don't fit next to each other. */
 export const isLongList = (choices: string[]) => choices.length > 3;
 
+/** A language's name in the language of the page ("انگلیسی" for English). */
+export function useLanguageName() {
+    const t = useTranslations("Languages");
+    return (language: string) => (t.has(language) ? t(language) : language);
+}
+
 export default function LanguageField({
     label,
     choices,
@@ -38,9 +44,9 @@ export default function LanguageField({
     star?: boolean;
 }) {
     const t = useTranslations("Languages");
+    const name = useLanguageName();
     if (choices.length === 1) return null;
 
-    const name = (language: string) => (t.has(language) ? t(language) : language);
     const invalid = showError && !value;
 
     return (

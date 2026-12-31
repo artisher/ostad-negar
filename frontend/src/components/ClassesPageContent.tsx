@@ -40,7 +40,8 @@ import {
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
 import ClassStudentPicker from "./ClassStudentPicker";
-import LanguageField, { chosenLanguage, isLongList, languageChoices } from "./LanguageField";
+import FormField from "./FormField";
+import LanguageField, { chosenLanguage, isLongList, languageChoices, useLanguageName } from "./LanguageField";
 import LevelBadge from "./LevelBadge";
 import Segmented from "./Segmented";
 import TimeSelect from "./TimeSelect";
@@ -101,6 +102,7 @@ function changeTime(item: ScheduleItem, field: "start" | "end", value: string) {
 
 export default function ClassesPageContent() {
     const t = useTranslations("Classes");
+    const languageName = useLanguageName();
     const tWeek = useTranslations("StudentProfile.weekdays");
     const locale = useLocale();
     const num = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
@@ -404,7 +406,7 @@ export default function ClassesPageContent() {
                 >
                     <Power
                         size={17}
-                        className={item.status === "active" ? "text-emerald-600" : "text-red-600"}
+                        className={item.status === "active" ? "text-emerald-600" : "text-red-700"}
                     />
                 </IconButton>
 
@@ -462,6 +464,7 @@ export default function ClassesPageContent() {
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
+                            aria-label={t("searchPlaceholder")}
                             placeholder={t("searchPlaceholder")}
                             className="w-full rounded-xl border border-line bg-mist py-3 pe-4 ps-11 text-sm outline-none focus:border-navy"
                         />
@@ -475,6 +478,7 @@ export default function ClassesPageContent() {
 
                     <div className={`${showFilters ? "anim-drop grid" : "hidden"} grid-cols-2 gap-3 sm:flex sm:flex-row`}>
                         <select
+                            aria-label={t("allTypes")}
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
                             className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-navy outline-none"
@@ -485,6 +489,7 @@ export default function ClassesPageContent() {
                         </select>
 
                         <select
+                            aria-label={t("allStatuses")}
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
                             className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-navy outline-none"
@@ -509,8 +514,8 @@ export default function ClassesPageContent() {
                 {filteredClasses.length === 0 ? (
                     <div className="px-5 py-16 text-center">
                         <BookOpen className="mx-auto mb-3 text-slate-300" size={36} />
-                        <p className="font-semibold text-navy">{t("noClasses")}</p>
-                        <p className="mt-2 text-sm text-slate-400">{t("noClassesDescription")}</p>
+                        <p className="font-semibold text-navy">{t(classes.length === 0 ? "firstClass" : "noClasses")}</p>
+                        <p className="mt-2 text-sm text-slate-400">{t(classes.length === 0 ? "firstClassDescription" : "noClassesDescription")}</p>
                     </div>
                 ) : (
                     <>
@@ -532,7 +537,7 @@ export default function ClassesPageContent() {
                                             <span className="truncate text-sm font-bold text-navy">{item.name}</span>
                                         </span>
                                         <span className="mt-1 block truncate text-xs text-slate-500">
-                                            {item.language} · {item.level} · {t(item.type)} · {t(item.location)}
+                                            {languageName(item.language)} · {item.level} · {t(item.type)} · {t(item.location)}
                                         </span>
                                         {item.schedule.length > 0 && (
                                             <span className="mt-1.5 flex items-center gap-1.5 text-xs text-navy">
@@ -586,7 +591,7 @@ export default function ClassesPageContent() {
                                         </td>
 
                                         <td className="px-4 py-4">
-                                            <p className="text-sm text-slate-600">{item.language}</p>
+                                            <p className="text-sm text-slate-600">{languageName(item.language)}</p>
                                             <LevelBadge level={item.level} className="mt-1" />
                                         </td>
 
@@ -806,7 +811,7 @@ export default function ClassesPageContent() {
                                                                     onClick={() => removeTime(index)}
                                                                     aria-label={t("removeTime")}
                                                                     title={t("removeTime")}
-                                                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
                                                                 >
                                                                     <X size={16} />
                                                                 </button>
@@ -994,7 +999,7 @@ function IconButton({
             onClick={onClick}
             title={label}
             aria-label={label}
-            className={`rounded-lg p-2 text-slate-400 transition ${danger ? "hover:bg-red-50 hover:text-red-600" : "hover:bg-slate-100 hover:text-navy"}`}
+            className={`rounded-lg p-2 text-slate-400 transition ${danger ? "hover:bg-red-50 hover:text-red-700" : "hover:bg-slate-100 hover:text-navy"}`}
         >
             {children}
         </button>
@@ -1012,14 +1017,5 @@ function TextButton({ onClick, children }: { onClick: () => void; children: Reac
         >
             <span className="flex items-center gap-1.5 text-xs font-semibold">{children}</span>
         </button>
-    );
-}
-
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <div>
-            <label className="mb-2 block text-sm font-medium text-navy">{label}</label>
-            {children}
-        </div>
     );
 }

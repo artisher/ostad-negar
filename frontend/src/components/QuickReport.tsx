@@ -135,7 +135,7 @@ export default function QuickReport({ session, onClose }: { session: Session; on
                     <button
                         type="submit"
                         disabled={isSaving}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint py-3.5 text-base font-bold text-white transition hover:bg-mint-2 disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint py-3.5 text-base font-bold text-on-mint transition hover:bg-mint-2 disabled:opacity-50"
                     >
                         <Check size={20} />
                         {t("quickSave")}

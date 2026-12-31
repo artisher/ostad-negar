@@ -376,7 +376,7 @@ export default function SettingsPageContent() {
                         type="button"
                         onClick={resetData}
                         disabled={isBusy}
-                        className="flex items-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
+                        className="flex items-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
                     >
                         <Trash2 size={17} />
                         {t("reset")}

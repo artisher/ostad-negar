@@ -35,6 +35,7 @@ import {
     Trash2,
     AlertTriangle,
     RotateCcw,
+    ChevronDown,
 } from "lucide-react";
 import { confirmDialog } from "./ConfirmDialog";
 import FieldError, { showFirstError } from "./FieldError";
@@ -61,6 +62,7 @@ const emptyForm = {
     meetingLink: "",
     address: "",
     book: "",
+    /** Not asked here: the session reports keep it up to date */
     lastPage: "",
     studentIds: [] as number[],
     schedule: [] as ScheduleItem[],
@@ -75,12 +77,27 @@ function sortSchedule(schedule: ScheduleItem[]) {
     );
 }
 
+/** One time a day, and the same one every day: a single pair of times says it all. */
+const hasOneTime = (schedule: ScheduleItem[]) =>
+    new Set(schedule.map((item) => item.day)).size === schedule.length &&
+    schedule.every((item) => item.start === schedule[0].start && item.end === schedule[0].end);
+
 /** The last time a class can end (see TimeSelect). */
 const LAST_TIME = 23 * 60 + 55;
 
 /** Minutes since midnight → "21:05". */
 const format = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+function changeTime(item: ScheduleItem, field: "start" | "end", value: string) {
+    const next = { ...item, [field]: value };
+    const length = timeToMinutes(item.end) - timeToMinutes(item.start);
+    // Starting later than the old end: the end moves along, so the class stays as long
+    if (field === "start" && length > 0 && timeToMinutes(next.end) <= timeToMinutes(value)) {
+        next.end = format(Math.min(timeToMinutes(value) + length, LAST_TIME));
+    }
+    return next;
+}
 
 export default function ClassesPageContent() {
     const t = useTranslations("Classes");
@@ -101,6 +118,10 @@ export default function ClassesPageContent() {
     const [isSaving, setIsSaving] = useState(false);
     // Red marks appear once the teacher has tried to save
     const [showErrors, setShowErrors] = useState(false);
+    // Each day with its own times, even while they are still the same
+    const [timePerDay, setTimePerDay] = useState(false);
+    // Link or address, name and book: nothing a new class needs
+    const [showDetails, setShowDetails] = useState(false);
 
     // A student can be in several classes; inactive students are hidden
     // unless they are already in this class.
@@ -220,20 +241,24 @@ export default function ClassesPageContent() {
         }));
     }
 
-    function updateTime(index: number, field: "start" | "end", value: string) {
+    /** Changes one time, or (without an index) the time of every day. */
+    function updateTime(index: number | null, field: "start" | "end", value: string) {
         setForm((prev) => ({
             ...prev,
-            schedule: prev.schedule.map((item, itemIndex) => {
-                if (itemIndex !== index) return item;
-                const next = { ...item, [field]: value };
-                const length = timeToMinutes(item.end) - timeToMinutes(item.start);
-                // Starting later than the old end: the end moves along, so the class stays as long
-                if (field === "start" && length > 0 && timeToMinutes(next.end) <= timeToMinutes(value)) {
-                    next.end = format(Math.min(timeToMinutes(value) + length, LAST_TIME));
-                }
-                return next;
-            }),
+            schedule: prev.schedule.map((item, itemIndex) =>
+                index === null || itemIndex === index ? changeTime(item, field, value) : item
+            ),
         }));
+    }
+
+    /** Back to one time for all days: the first one. */
+    function mergeTimes() {
+        setTimePerDay(false);
+        setForm((prev) => {
+            const { start, end } = sortSchedule(prev.schedule)[0];
+            const days = [...new Set(prev.schedule.map((item) => item.day))];
+            return { ...prev, schedule: days.map((day) => ({ day, start, end })) };
+        });
     }
 
     // "/classes#new" (the dashboard's "add class" button) opens the form right away
@@ -250,15 +275,21 @@ export default function ClassesPageContent() {
         setEditingClassId(null);
         setForm(emptyForm);
         setShowErrors(false);
+        setTimePerDay(false);
+        setShowDetails(false);
         setIsModalOpen(true);
     }
 
     function openEditClass(item: TeachingClass) {
+        // Still the name we gave it: keep it following the details
+        const name = autoNames(item).includes(item.name) ? null : item.name;
         setEditingClassId(item.id);
         setShowErrors(false);
+        setTimePerDay(false);
+        // Never hide what the teacher wrote before
+        setShowDetails(Boolean(name || item.meetingLink || item.address || item.book));
         setForm({
-            // Still the name we gave it: keep it following the details
-            name: autoNames(item).includes(item.name) ? null : item.name,
+            name,
             language: item.language,
             level: item.level,
             languageChosen: true,
@@ -347,6 +378,8 @@ export default function ClassesPageContent() {
             void deleteClass(item.id);
         }
     }
+
+    const oneTime = !timePerDay && hasOneTime(form.schedule);
 
     // Days in week order, each with its times (keeping each time's index in form.schedule)
     const scheduleByDay = weekDays
@@ -609,14 +642,9 @@ export default function ClassesPageContent() {
                         className="anim-sheet flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
                     >
                         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
-                            <div>
-                                <h2 id="class-form-title" className="text-lg font-bold text-navy">
-                                    {editingClassId !== null ? t("editClass") : t("addClass")}
-                                </h2>
-                                <p className="mt-1 text-xs text-slate-400">
-                                    <span className="text-red-500">*</span> {t("requiredLegend")}
-                                </p>
-                            </div>
+                            <h2 id="class-form-title" className="text-lg font-bold text-navy">
+                                {editingClassId !== null ? t("editClass") : t("addClass")}
+                            </h2>
                             <button
                                 type="button"
                                 onClick={closeClassModal}
@@ -628,8 +656,7 @@ export default function ClassesPageContent() {
                         </div>
 
                         <form onSubmit={handleSaveClass} noValidate className="flex min-h-0 flex-1 flex-col">
-                            <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-                                <FormStep number={num(1)} title={t("stepWho")}>
+                            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
                                     <Segmented
                                         label={t("type")}
                                         value={form.type}
@@ -645,10 +672,6 @@ export default function ClassesPageContent() {
                                             { value: "group", label: t("group"), icon: <Users size={16} /> },
                                         ]}
                                     />
-                                    <div>
-                                        <p className="mb-2 text-sm font-medium text-navy">
-                                            <FieldLabel label={t(form.type === "private" ? "oneStudent" : "studentName")} mark="optional" />
-                                        </p>
                                         <ClassStudentPicker
                                             students={availableStudents}
                                             classes={classes}
@@ -657,8 +680,9 @@ export default function ClassesPageContent() {
                                             selectedIds={form.studentIds}
                                             onToggle={toggleStudent}
                                         />
-                                    </div>
-                                <div className={`grid gap-3 ${isLongList(languages) ? "grid-cols-2" : ""}`}>
+                                <div
+                                    className={`grid gap-3 ${languages.length === 1 ? "" : isLongList(languages) ? "grid-cols-2" : "grid-cols-[1fr_5.5rem]"}`}
+                                >
                                     <LanguageField
                                         label={t("language")}
                                         choices={languages}
@@ -667,7 +691,7 @@ export default function ClassesPageContent() {
                                         showError={showErrors}
                                     />
 
-                                    <FormField label={t("level")} mark="required">
+                                    <FormField label={t("level")}>
                                         <select
                                             value={form.level}
                                             onChange={(e) => setForm({ ...form, level: e.target.value, levelChosen: true })}
@@ -679,14 +703,10 @@ export default function ClassesPageContent() {
                                         </select>
                                     </FormField>
                                 </div>
-                                </FormStep>
 
-                                <FormStep number={num(2)} title={t("stepWhen")}>
-                                    <div>
-                                        <p className="mb-2 text-sm font-medium text-navy">
-                                            <FieldLabel label={t("weeklyDays")} mark="required" />
-                                        </p>
-                                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                                <div>
+                                    <p className="mb-2 text-sm font-medium text-navy">{t("daysAndTime")}</p>
+                                    <div className="grid grid-cols-7 gap-1.5">
                                         {weekDays.map((day) => {
                                             const selected = form.schedule.some((item) => item.day === day);
 
@@ -696,55 +716,84 @@ export default function ClassesPageContent() {
                                                     type="button"
                                                     onClick={() => toggleDay(day)}
                                                     aria-pressed={selected}
+                                                    aria-label={tWeek(day)}
                                                     data-invalid={showErrors && daysMissing}
-                                                    className={`rounded-lg border px-1 py-3 text-xs font-medium transition ${selected
+                                                    className={`rounded-lg border py-3 transition ${selected
                                                         ? "border-navy bg-navy text-white"
                                                         : showErrors && daysMissing
                                                         ? "border-red-500 text-red-700 hover:bg-red-50"
                                                         : "border-line text-slate-600 hover:bg-slate-50"
                                                         }`}
                                                 >
-                                                    {tWeek(day)}
+                                                    {/* Phones: one letter, so the week fits on one line */}
+                                                    <span className="sm:hidden">{t(`weekdays.${day}`)}</span>
+                                                    <span className="hidden text-xs font-medium sm:inline">{tWeek(day)}</span>
                                                 </button>
                                             );
                                         })}
                                     </div>
+                                    {showErrors && daysMissing && <FieldError>{t("selectAtLeastOneDay")}</FieldError>}
+                                </div>
 
-                                    {daysMissing &&
-                                        (showErrors ? (
-                                            <FieldError>{t("selectAtLeastOneDay")}</FieldError>
+                                {!daysMissing && oneTime && (
+                                    <div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <TimeSelect
+                                                label={t("startTime")}
+                                                value={form.schedule[0].start}
+                                                onChange={(value) => updateTime(null, "start", value)}
+                                                invalid={form.schedule.some(isWrongSlot)}
+                                            />
+                                            <TimeSelect
+                                                label={t("endTime")}
+                                                value={form.schedule[0].end}
+                                                onChange={(value) => updateTime(null, "end", value)}
+                                                invalid={form.schedule.some(isWrongSlot)}
+                                            />
+                                        </div>
+                                        {form.schedule.length > 1 ? (
+                                            <TextButton onClick={() => setTimePerDay(true)}>{t("differentTimes")}</TextButton>
                                         ) : (
-                                            <p className="mt-2 text-xs text-slate-500">{t("selectAtLeastOneDay")}</p>
-                                        ))}
+                                            <TextButton onClick={() => addTime(form.schedule[0].day)}>
+                                                <Plus size={14} />
+                                                {t("addTime")}
+                                            </TextButton>
+                                        )}
                                     </div>
-                                {scheduleByDay.length > 0 && (
-                                    <div className="space-y-3">
-                                        {scheduleByDay.map(({ day, slots }) => (
-                                            <div key={day} className="rounded-xl border border-line p-3 sm:p-4">
-                                                <div className="mb-3 flex items-center justify-between">
-                                                    <span className="text-sm font-semibold text-navy">
-                                                        {tWeek(day)}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => toggleDay(day)}
-                                                        className="text-xs text-red-500 hover:text-red-700"
-                                                    >
-                                                        {t("removeDay")}
-                                                    </button>
-                                                </div>
+                                )}
 
-                                                <div className="space-y-3">
+                                {!daysMissing && !oneTime && (
+                                    <div>
+                                        <div className="divide-y divide-line rounded-xl border border-line px-3">
+                                            {scheduleByDay.map(({ day, slots }) => (
+                                                <div key={day} className="space-y-2 py-3">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-sm font-semibold text-navy">{tWeek(day)}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => addTime(day)}
+                                                            aria-label={`${t("addTime")} (${tWeek(day)})`}
+                                                            title={t("addTime")}
+                                                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy"
+                                                        >
+                                                            <Plus size={16} />
+                                                        </button>
+                                                    </div>
                                                     {slots.map(({ item, index }) => (
-                                                        <div key={index} className="flex items-end gap-3">
-                                                            <div className="grid flex-1 grid-cols-2 gap-3">
+                                                        <div key={index} className="flex items-center gap-2">
+                                                            <div className="flex-1">
                                                                 <TimeSelect
+                                                                    hideLabel
                                                                     label={t("startTime")}
                                                                     value={item.start}
                                                                     onChange={(value) => updateTime(index, "start", value)}
                                                                     invalid={isWrongSlot(item)}
                                                                 />
+                                                            </div>
+                                                            <span className="text-xs text-slate-500">{t("until")}</span>
+                                                            <div className="flex-1">
                                                                 <TimeSelect
+                                                                    hideLabel
                                                                     label={t("endTime")}
                                                                     value={item.end}
                                                                     onChange={(value) => updateTime(index, "end", value)}
@@ -757,25 +806,17 @@ export default function ClassesPageContent() {
                                                                     onClick={() => removeTime(index)}
                                                                     aria-label={t("removeTime")}
                                                                     title={t("removeTime")}
-                                                                    className="mb-1 rounded-lg p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                                                                 >
-                                                                    <X size={18} />
+                                                                    <X size={16} />
                                                                 </button>
                                                             )}
                                                         </div>
                                                     ))}
                                                 </div>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() => addTime(day)}
-                                                    className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline"
-                                                >
-                                                    <Plus size={14} />
-                                                    {t("addTime")}
-                                                </button>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
+                                        <TextButton onClick={mergeTimes}>{t("sameTime")}</TextButton>
                                     </div>
                                 )}
                                 {(hasInvalidTime || conflicts.length > 0) && (
@@ -801,9 +842,7 @@ export default function ClassesPageContent() {
                                         ))}
                                     </div>
                                 )}
-                                </FormStep>
 
-                                <FormStep number={num(3)} title={t("stepWhere")}>
                                     <Segmented
                                         label={t("location")}
                                         value={form.location}
@@ -813,8 +852,29 @@ export default function ClassesPageContent() {
                                             { value: "inPerson", label: t("inPerson"), icon: <MapPin size={16} /> },
                                         ]}
                                     />
+
+                                <div className="border-t border-line pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDetails((open) => !open)}
+                                    aria-expanded={showDetails}
+                                    className="flex w-full items-center justify-between py-3 text-navy"
+                                >
+                                    <span className="text-sm font-semibold">
+                                        {t("moreDetails")}{" "}
+                                        <span className="text-xs font-normal text-slate-500">
+                                            {t(form.location === "online" ? "moreOnline" : "moreInPerson")}
+                                        </span>
+                                    </span>
+                                    <ChevronDown
+                                        size={17}
+                                        className={`shrink-0 text-slate-400 transition-transform ${showDetails ? "rotate-180" : ""}`}
+                                    />
+                                </button>
+                                {showDetails && (
+                                <div className="anim-drop space-y-4 pt-2">
                                 {form.location === "online" ? (
-                                    <FormField label={t("meetingLink")} mark="optional">
+                                    <FormField label={t("meetingLink")}>
                                         <input
                                             type="text"
                                             inputMode="url"
@@ -824,10 +884,9 @@ export default function ClassesPageContent() {
                                             placeholder="https://meet.google.com/..."
                                             className="form-select"
                                         />
-                                        <p className="mt-1.5 text-xs text-slate-500">{t("meetingLinkHint")}</p>
                                     </FormField>
                                 ) : (
-                                    <FormField label={t("address")} mark="optional">
+                                    <FormField label={t("address")}>
                                         <textarea
                                             rows={2}
                                             value={form.address}
@@ -837,9 +896,6 @@ export default function ClassesPageContent() {
                                         />
                                     </FormField>
                                 )}
-                                </FormStep>
-
-                                <FormStep number={num(4)} title={t("stepName")}>
                                 <div>
                                     <label htmlFor="class-name" className="mb-2 block text-sm font-medium text-navy">
                                         {t("className")}
@@ -876,28 +932,17 @@ export default function ClassesPageContent() {
                                         </p>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                    <div className="sm:col-span-2">
-                                        <FormField label={t("book")} mark="optional">
-                                            <input
-                                                value={form.book}
-                                                onChange={(e) => setForm({ ...form, book: e.target.value })}
-                                                placeholder={t("bookPlaceholder")}
-                                                className="form-select"
-                                            />
-                                        </FormField>
-                                    </div>
-                                    <FormField label={t("lastPage")} mark="optional">
-                                        <input
-                                            inputMode="numeric"
-                                            value={form.lastPage}
-                                            onChange={(e) => setForm({ ...form, lastPage: e.target.value })}
-                                            placeholder={localDigits("40", locale)}
-                                            className="form-select"
-                                        />
-                                    </FormField>
+                                <FormField label={t("book")}>
+                                    <input
+                                        value={form.book}
+                                        onChange={(e) => setForm({ ...form, book: e.target.value })}
+                                        placeholder={t("bookPlaceholder")}
+                                        className="form-select"
+                                    />
+                                </FormField>
                                 </div>
-                                </FormStep>
+                                )}
+                                </div>
                             </div>
 
                             <div className="space-y-3 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
@@ -957,50 +1002,24 @@ function IconButton({
 }
 
 
-/** One numbered part of the form. */
-function FormStep({ number, title, children }: { number: string; title: string; children: React.ReactNode }) {
+/** A small extra action under a field. (Text sizes only work inside a button: globals.css resets its font.) */
+function TextButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
     return (
-        <section className="space-y-4">
-            <h3 className="flex items-center gap-2.5 text-base font-bold text-navy">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-soft text-sm">{number}</span>
-                {title}
-            </h3>
-            {children}
-        </section>
+        <button
+            type="button"
+            onClick={onClick}
+            className="mt-2 block py-1 text-navy hover:underline"
+        >
+            <span className="flex items-center gap-1.5 text-xs font-semibold">{children}</span>
+        </button>
     );
 }
 
-/** A labelled field; `mark` adds a red * (must fill) or a grey "(optional)". */
-function FormField({
-    label,
-    mark,
-    children,
-}: {
-    label: string;
-    mark?: "required" | "optional";
-    children: React.ReactNode;
-}) {
+function FormField({ label, children }: { label: string; children: React.ReactNode }) {
     return (
         <div>
-            <label className="mb-2 block text-sm font-medium text-navy">
-                <FieldLabel label={label} mark={mark} />
-            </label>
+            <label className="mb-2 block text-sm font-medium text-navy">{label}</label>
             {children}
         </div>
-    );
-}
-
-function FieldLabel({ label, mark }: { label: string; mark?: "required" | "optional" }) {
-    const t = useTranslations("Classes");
-    return (
-        <>
-            {label}
-            {mark === "required" && (
-                <span className="ms-1 text-red-500" aria-hidden>
-                    *
-                </span>
-            )}
-            {mark === "optional" && <span className="ms-1.5 text-xs font-normal text-slate-400">{t("optional")}</span>}
-        </>
     );
 }

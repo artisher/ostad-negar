@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import LevelBadge from "./LevelBadge";
 import type { ClassType, Student, TeachingClass } from "@/lib/storage";
 
 /**
- * Chooses the students of a class. Students without a class come first; the
+ * Chooses the students of a class: one line until it is opened. Students without a class come first; the
  * ones already in another active class are at the bottom, light green, with
  * the name of that class. They can still be chosen.
  */
@@ -29,6 +29,13 @@ export default function ClassStudentPicker({
 }) {
     const t = useTranslations("Classes");
     const [search, setSearch] = useState("");
+    const [open, setOpen] = useState(false);
+
+    function choose(studentId: number) {
+        onToggle(studentId);
+        // A private class has one student, so the choice is made
+        if (type === "private") setOpen(false);
+    }
 
     // The order doesn't change while choosing, so rows never jump under the finger
     const members = classes.find((item) => item.id === classId)?.studentIds ?? [];
@@ -64,24 +71,27 @@ export default function ClassStudentPicker({
 
     return (
         <div>
-            {selected.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                    {selected.map((student) => (
-                        <button
-                            key={student.id}
-                            type="button"
-                            onClick={() => onToggle(student.id)}
-                            aria-label={t("removeStudent", { name: student.name })}
-                            className="flex items-center gap-1.5 rounded-full bg-navy py-1.5 pe-2.5 ps-3 text-xs font-semibold text-white transition hover:bg-navy-2"
-                        >
-                            {student.name}
-                            <X size={13} />
-                        </button>
-                    ))}
-                </div>
-            )}
+            <button
+                type="button"
+                onClick={() => setOpen((value) => !value)}
+                aria-expanded={open}
+                className="form-select flex items-center gap-2 text-start"
+            >
+                <span className={`min-w-0 flex-1 truncate ${selected.length > 0 ? "font-semibold text-navy" : "text-slate-500"}`}>
+                    {selected.length > 0
+                        ? selected.map((student) => student.name).join(t("listSeparator"))
+                        : t(type === "private" ? "chooseStudent" : "chooseStudents")}
+                </span>
+                {selected.length > 1 && (
+                    <span className="shrink-0 rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-navy">
+                        {t("studentCount", { count: selected.length })}
+                    </span>
+                )}
+                <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
 
-            <div className="overflow-hidden rounded-xl border border-line">
+            {open && (
+            <div className="anim-drop mt-2 overflow-hidden rounded-xl border border-line">
                 {students.length > 5 && (
                     <div className="relative border-b border-line">
                         <Search size={16} className="pointer-events-none absolute inset-y-0 start-3 my-auto text-slate-400" />
@@ -126,10 +136,10 @@ export default function ClassStudentPicker({
                                             type={type === "private" ? "radio" : "checkbox"}
                                             name="class-students"
                                             checked={checked}
-                                            onChange={() => onToggle(student.id)}
+                                            onChange={() => choose(student.id)}
                                             onClick={() => {
                                                 // Let a chosen radio be unselected again
-                                                if (type === "private" && checked) onToggle(student.id);
+                                                if (type === "private" && checked) choose(student.id);
                                             }}
                                             className="h-4 w-4 shrink-0 accent-navy"
                                         />
@@ -141,7 +151,6 @@ export default function ClassStudentPicker({
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="shrink-0 text-xs text-slate-500">{student.language}</span>
                                         <LevelBadge level={student.level} className="!px-2 !py-0.5" />
                                     </label>
                                 );
@@ -150,6 +159,7 @@ export default function ClassStudentPicker({
                     ))}
                 </div>
             </div>
+            )}
         </div>
     );
 }

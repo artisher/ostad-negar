@@ -27,12 +27,15 @@ export default function LanguageField({
     value,
     onChange,
     showError,
+    star = false,
 }: {
     label: string;
     choices: string[];
     value: string;
     onChange: (language: string) => void;
     showError: boolean;
+    /** Marks it as required, in forms that mark their required fields */
+    star?: boolean;
 }) {
     const t = useTranslations("Languages");
     if (choices.length === 1) return null;
@@ -43,7 +46,7 @@ export default function LanguageField({
     return (
         <div data-invalid={invalid}>
             <p className="mb-2 text-sm font-medium text-navy">
-                {label} <span className="text-red-500" aria-hidden>*</span>
+                {label} {star && <span className="text-red-500" aria-hidden>*</span>}
             </p>
             {isLongList(choices) ? (
                 <select

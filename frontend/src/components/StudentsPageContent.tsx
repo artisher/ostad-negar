@@ -579,6 +579,7 @@ export default function StudentsPageContent() {
 
                             <div className={`grid gap-3 ${isLongList(languages) ? "grid-cols-2" : ""}`}>
                                 <LanguageField
+                                    star
                                     label={t("language")}
                                     choices={languages}
                                     value={language}

@@ -16,11 +16,14 @@ export default function TimeSelect({
     value,
     onChange,
     invalid = false,
+    hideLabel = false,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     invalid?: boolean;
+    /** Only for screen readers, when the row already says what it is */
+    hideLabel?: boolean;
 }) {
     const t = useTranslations("Classes");
     const locale = useLocale();
@@ -31,7 +34,7 @@ export default function TimeSelect({
 
     return (
         <div role="group" aria-label={label}>
-            <p className="mb-2 text-sm font-medium text-navy">{label}</p>
+            {!hideLabel && <p className="mb-2 text-sm font-medium text-navy">{label}</p>}
             <div dir="ltr" className="flex items-center gap-1.5">
                 <select
                     value={hour}
